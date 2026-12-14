@@ -1,0 +1,20 @@
+# Render: New > Blueprint, choose this repository. Render asks for every value marked `sync: false`.
+services:
+  - type: web
+    name: tatilplanla
+    runtime: docker
+    plan: free # sleeps when idle, so reminders run late; a paid plan keeps it awake
+    region: frankfurt
+    branch: main
+    healthCheckPath: /api/health
+    envVars:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL # https://your-domain, or https://tatilplanla.onrender.com
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true

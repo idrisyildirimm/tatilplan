@@ -1,0 +1,16 @@
+.git
+.env*
+**/.env*
+.next
+node_modules
+public/maplibre
+supabase
+tests
+.claude
+.shots
+.pw
+.npm-cache
+.logs
+*.log
+*.tsbuildinfo
+*.md

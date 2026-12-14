@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Whitewashed wall, shutter blue, bougainvillea. */
+:root {
+  --bg: #f3f6fa; --surface: #ffffff; --raised: #e9eff6; --ink: #12213a; --muted: #52617a; --line: #d6dfe9;
+  --primary: #1d4e9e; --primary-fg: #ffffff; --accent: #b81d65; --accent-fg: #ffffff; --sun: #f0b429;
+  --good: #116142; --warn: #9a4d08; --bad: #b52f26; --ring: #1d4e9e;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0b1629; --surface: #122038; --raised: #1b2d4b; --ink: #e8eef8; --muted: #a0b2cd; --line: #283c5e;
+  --primary: #86b1f7; --primary-fg: #0b1629; --accent: #f57bb0; --accent-fg: #2b0718; --sun: #f5c451;
+  --good: #5fcf9f; --warn: #f2ab62; --bad: #ff8f85; --ring: #86b1f7;
+  color-scheme: dark;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised); --color-ink: var(--ink); --color-muted: var(--muted); --color-line: var(--line);
+  --color-primary: var(--primary); --color-primary-fg: var(--primary-fg); --color-accent: var(--accent); --color-accent-fg: var(--accent-fg); --color-sun: var(--sun);
+  --color-good: var(--good); --color-warn: var(--warn); --color-bad: var(--bad);
+  --font-sans: var(--font-body), system-ui, sans-serif; --font-display: var(--font-disp), var(--font-body), sans-serif;
+  --radius-control: 0.625rem; --radius-panel: 1.125rem; --radius-photo: 1.75rem;
+}
+@layer base {
+  * { border-color: var(--line); }
+  html { background: var(--bg); scroll-padding-top: 5rem; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; font-feature-settings: "ss01"; }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.12; letter-spacing: -0.015em; text-wrap: balance; }
+  h1 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem); font-weight: 700; }
+  h2 { font-size: 1.375rem; font-weight: 650; }
+  h3 { font-size: 1.0625rem; font-weight: 650; }
+  :focus-visible { outline: 2.5px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+  button, a, [role="button"], select, summary { cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: not-allowed; }
+  input[type="date"], input[type="time"], input[type="datetime-local"] { min-height: 2.75rem; }
+}
+@utility num { font-variant-numeric: tabular-nums; }
+@utility scroll-x { overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.maplibregl-popup-content { background: var(--surface) !important; color: var(--ink); border-radius: 0.875rem !important; padding: 0.75rem 0.9rem !important; font-family: var(--font-sans); box-shadow: 0 8px 30px rgb(10 25 50 / 0.22) !important; }
+.maplibregl-popup-tip { display: none; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+/* boarding pass: half circles cut where the stub tears off, a dashed line between them */
+.ticket-body, .ticket-stub { --y: 100%; mask: radial-gradient(circle 11px at 0 var(--y), #0000 97%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 11px at 100% var(--y), #0000 97%, #000) 100% 0 / 51% 100% no-repeat; }
+.ticket-stub { --y: 0%; background-image: linear-gradient(90deg, var(--line) 55%, #0000 0); background-size: 11px 2px; background-repeat: repeat-x; background-position: 22px 0; }
+.ticket-wave { animation: ticket-wave 5s linear infinite; }
+.ticket-wave-slow { animation-duration: 8s; animation-direction: reverse; }
+.ticket-cloud { animation: ticket-cloud 14s ease-in-out infinite alternate; }
+@keyframes ticket-wave { to { transform: translateX(64px); } }
+@keyframes ticket-cloud { to { transform: translateX(26px); } }
+@media print {
+  .no-print, nav, header.app-bar { display: none !important; }
+  body, html { background: #fff; color: #000; }
+  .print-break { break-inside: avoid; }
+}
+@layer base { .grid > * { min-width: 0; } }
