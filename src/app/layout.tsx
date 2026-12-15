@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
   openGraph: { title: "TATİLPLANLA", description: "Arkadaş grubunla tatili birlikte planla.", type: "website" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f3f6fa" }, { media: "(prefers-color-scheme: dark)", color: "#0b1629" }] };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f3f6fa" }, { media: "(prefers-color-scheme: dark)", color: "#0c1a33" }] };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = (await cookies()).get("tc-locale")?.value === "en" ? "en" : "tr";

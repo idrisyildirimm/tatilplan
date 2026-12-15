@@ -36,9 +36,9 @@ export function Dock({ label, items, link: L = AppLink, hub, className }: { labe
   return (
     <div className={cn("no-print pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg from-35% to-transparent px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-10", className)}>
       <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-2">
-        <nav aria-label={label} className="relative min-w-0 flex-1 [--dock-on:#ffffff] [--dock:#12213a] dark:[--dock-on:#0b1629] dark:[--dock:#20365c]">
+        <nav aria-label={label} className="relative min-w-0 flex-1 [--dock-on:#ffffff] [--dock:#12213a] dark:[--dock-on:#04242b] dark:[--dock:#17344b]">
           <div ref={bar} className="relative h-[66px]">
-            {w > 0 ? <svg aria-hidden width={w} height={H} className="absolute inset-0 overflow-visible drop-shadow-[0_8px_16px_rgb(10_22_41/0.32)]"><motion.path d={path} fill="var(--dock)" /></svg> : <div className="absolute inset-0 rounded-[26px] bg-[#12213a] dark:bg-[#20365c]" />}
+            {w > 0 ? <svg aria-hidden width={w} height={H} className="absolute inset-0 overflow-visible drop-shadow-[0_8px_16px_rgb(10_22_41/0.32)]"><motion.path d={path} fill="var(--dock)" /></svg> : <div className="absolute inset-0 rounded-[26px] bg-[#12213a] dark:bg-[#17344b]" />}
             <motion.i aria-hidden style={{ x: left, scaleX: sx, scaleY: sy, top: TOP - BUBBLE / 2, width: BUBBLE, height: BUBBLE }} className="absolute left-0 rounded-full bg-[#2f6bd0] shadow-[0_6px_14px_rgb(29_78_158/0.45)] dark:bg-primary" />
             <ul className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, paddingInline: PAD }}>{items.map((i) => (
               <li key={i.to}><L to={i.to} aria-current={i.on ? "page" : undefined} className={cn("relative flex h-full flex-col items-center justify-end rounded-2xl pb-2 text-[11.5px] font-medium text-[#c3d0e6] outline-offset-0 focus-visible:outline-white", i.on && "font-semibold text-white")}>
