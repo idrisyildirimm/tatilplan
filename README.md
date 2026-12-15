@@ -80,6 +80,13 @@ Supabase'i de Coolify'da barındırabilirsin. O zaman adresi HTTPS ile dışarı
 
 Ücretsiz planda uygulama kullanılmayınca uyur, ilk açılış yavaşlar ve hatırlatmalar gecikir. Sürekli açık kalması için ücretli plan seç.
 
+### Uyumayı önleme
+
+Ücretsiz planlarda iki şey uykuya geçer. `.github/workflows` içindeki iki iş akışı bunu önler:
+
+- `site-keepalive.yml` siteyi 5 dakikada bir açar, Render 15 dakika sonra uyumaz.
+- `supabase-keepalive.yml` üç günde bir veritabanına küçük bir kayıt yazar, Supabase bir hafta sonra projeyi durdurmaz. Depo ayarlarında `SUPABASE_URL` ve `SUPABASE_ANON_KEY` secret'ları gerekir.
+
 ### Zamanlayıcı
 
 Docker imajında `INTERNAL_CRON=true` gelir: uygulama hatırlatmaları 10 dakikada bir kendi gönderir. Birden fazla kopya çalıştırırsan kapat ve tek bir zamanlayıcıdan `Authorization: Bearer CRON_SECRET` başlığıyla `/api/cron` adresini çağır. Vercel'de `vercel.json` günde bir çalışır.
