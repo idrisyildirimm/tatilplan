@@ -132,6 +132,7 @@ const messages: Record<string, [string, string]> = {
   "exceeded the maximum": ["Dosya çok büyük.", "The file is too large."],
   "mime type": ["Bu dosya türü desteklenmiyor.", "This file type is not supported."],
   ai_not_configured: ["Yapay zekâ anahtarı tanımlı değil. Yönetici, Admin > API ayarları bölümünden ekleyebilir.", "No AI key is set. An admin can add one under Admin > API settings."],
+  ai_no_credit: ["Yapay zekâ hesabında kredi kalmadı. Yönetici OpenAI hesabına kredi yüklediğinde asistan çalışır.", "The AI account has no credit left. The assistant works again once the admin adds credit."],
   ai_limit: ["Günlük yapay zekâ sınırına ulaşıldı. Yarın tekrar dene.", "Daily AI limit reached. Try again tomorrow."],
   ai_refused: ["Asistan bu isteği yanıtlayamadı. Farklı bir şekilde sor.", "The assistant could not answer this. Try asking differently."],
   ai_failed: ["Asistana ulaşılamadı. Biraz sonra tekrar dene.", "The assistant is unavailable. Try again shortly."],

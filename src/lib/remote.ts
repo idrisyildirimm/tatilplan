@@ -9,7 +9,8 @@ export async function remote<T>(url: string, revalidate: number, init: RequestIn
     if (!r.ok) throw new Error(String(r.status));
     return (await r.json()) as T;
   } catch (e) {
-    console.warn("[remote]", new URL(url).host, (e as Error).message);
+    const c = (e as Error & { cause?: { code?: string; message?: string } }).cause;
+    console.warn("[remote]", new URL(url).host, (e as Error).message, c?.code ?? c?.message ?? "");
     throw new Error("source_unavailable");
   }
 }
