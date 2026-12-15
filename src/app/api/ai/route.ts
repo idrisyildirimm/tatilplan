@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
   const keys = await getSecrets("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY");
   // OpenAI-compatible providers, free ones first; the next one is tried when one is out of quota or down.
   const chat = [
-    keys.GEMINI_API_KEY && { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: keys.GEMINI_API_KEY, model: await getSetting("gemini_model", "gemini-flash-latest"), backup: "gemini-flash-lite-latest" },
+    keys.GEMINI_API_KEY && { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: keys.GEMINI_API_KEY, model: await getSetting("gemini_model", "gemini-flash-lite-latest"), backup: "gemini-flash-latest" },
     keys.GROQ_API_KEY && { url: "https://api.groq.com/openai/v1/chat/completions", key: keys.GROQ_API_KEY, model: await getSetting("groq_model", "llama-3.3-70b-versatile") },
     keys.OPENAI_API_KEY && { url: "https://api.openai.com/v1/chat/completions", key: keys.OPENAI_API_KEY, model: await getSetting("openai_model", "gpt-4.1-mini") },
   ].filter(Boolean) as Provider[];
@@ -135,7 +135,7 @@ async function compatible(p: Provider, messages: Msg[], loose = false): Promise<
     : { model: p.model, messages, response_format: { type: "json_schema", json_schema: { name: "trip_reply", schema, strict: false } } };
   const host = new URL(p.url).host;
   let r: Response;
-  try { r = await fetch(p.url, { method: "POST", signal: AbortSignal.timeout(100_000), headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  try { r = await fetch(p.url, { method: "POST", signal: AbortSignal.timeout(55_000), headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
   catch (e) { console.error("[ai]", host, (e as Error).message); return { error: fail("ai_failed", 502) }; }
   const j = (await r.json().catch(() => ({}))) as { error?: { code?: string | number; type?: string; status?: string; message?: string } } & { choices?: { finish_reason: string; message: { content: string | null; refusal?: string | null } }[] } | { error?: { code?: string | number; type?: string; status?: string; message?: string } }[];
   const err = Array.isArray(j) ? j[0]?.error : j.error;
