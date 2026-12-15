@@ -141,7 +141,7 @@ async function compatible(p: Provider, messages: Msg[], loose = false): Promise<
     const code = String(err?.code ?? err?.type ?? err?.status ?? r.status), text = `${code} ${err?.status ?? ""} ${err?.message ?? ""}`;
     console.error("[ai]", host, r.status, code);
     if (r.status === 400 && !loose && /response_format|json_schema|schema/i.test(text)) return compatible(p, messages, true);
-    if (r.status === 401 || r.status === 403 || /invalid_api_key|API_KEY_INVALID/.test(text)) return { error: fail("ai_not_configured", 503) };
+    if (r.status === 401 || r.status === 403 || /invalid_api_key|API_KEY_INVALID|API key not valid/i.test(text)) return { error: fail("ai_not_configured", 503) };
     if (/insufficient_quota|credit|billing/i.test(text)) return { error: fail("ai_no_credit", 402) };
     if (r.status === 429 || /RESOURCE_EXHAUSTED|rate_limit/i.test(text)) return { error: fail("ai_limit", 429) };
     return { error: fail("ai_failed", 502) };
