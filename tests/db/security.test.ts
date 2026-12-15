@@ -1,11 +1,12 @@
-// Runs against the local Supabase stack (npm run db:start). Creates throwaway users and deletes them afterwards.
+// Runs against the local Supabase stack (npm run db:start), or a live project when asked (see below). Creates throwaway users and deletes them afterwards.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-process.loadEnvFile(".env.local");
+process.loadEnvFile(process.env.DB_TEST_ENV || ".env.local");
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!, ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-if (!/127\.0\.0\.1|localhost/.test(URL)) throw new Error("Database tests only run against a local Supabase");
+// A live project only on purpose: DB_TEST_REMOTE=1 with DB_TEST_ENV pointing at its keys. Test users are removed afterwards.
+if (!/127\.0\.0\.1|localhost/.test(URL) && process.env.DB_TEST_REMOTE !== "1") throw new Error("Database tests only run against a local Supabase");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(URL, SERVICE, opts);
 const anon = createClient(URL, ANON, opts);

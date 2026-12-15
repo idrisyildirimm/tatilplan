@@ -1,5 +1,5 @@
 -- TripCrew: tables, constraints, helper functions
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ───────────── platform ─────────────
 create table public.plans (
@@ -72,7 +72,7 @@ create index on public.group_members(user_id);
 create table public.group_invites (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null references public.groups(id) on delete cascade,
-  code text not null unique default translate(encode(gen_random_bytes(12),'base64'),'+/=','xyz'),
+  code text not null unique default translate(encode(extensions.gen_random_bytes(12),'base64'),'+/=','xyz'),
   expires_at timestamptz not null default now() + interval '14 days',
   max_uses int check (max_uses > 0),
   uses int not null default 0,
