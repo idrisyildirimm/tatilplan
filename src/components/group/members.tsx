@@ -1,5 +1,5 @@
 "use client";
-import { Baby, Copy, Heart, LogOut, Pencil, QrCode, Shield, ShieldOff, Trash2, UserMinus, UserPlus, Users } from "lucide-react";
+import { Baby, Copy, Heart, LogOut, Mail, Pencil, QrCode, Shield, ShieldOff, Trash2, UserMinus, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
@@ -18,13 +18,13 @@ import { sb } from "@/lib/supabase/client";
 import type { Invite, Party, Traveler } from "@/lib/types";
 
 export function Members({ g }: { g: GroupInfo }) {
-  const { t } = useI18n(), { uid } = useMe(), gid = g.group!.id, confirm = useConfirm(), [invite, setInvite] = useState(false), [trav, setTrav] = useState<Partial<Traveler> | null>(null), [party, setParty] = useState<Partial<Party> | null>(null);
+  const { t } = useI18n(), { uid } = useMe(), gid = g.group!.id, confirm = useConfirm(), [invite, setInvite] = useState(false), [add, setAdd] = useState(false), [trav, setTrav] = useState<Partial<Traveler> | null>(null), [party, setParty] = useState<Partial<Party> | null>(null);
   const extras = g.travelers.filter((x) => !g.members.some((m) => m.user_id === x.user_id));
   const partyOf = (x?: Traveler) => g.parties.find((p) => p.id === x?.party_id);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div>
-        <SectionHead title={t(`${g.members.length} üye`, `${g.members.length} members`)}>{g.isAdmin && <Button onClick={() => setInvite(true)}><UserPlus />{t("Davet et", "Invite")}</Button>}</SectionHead>
+        <SectionHead title={t(`${g.members.length} üye`, `${g.members.length} members`)}>{g.isAdmin && <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setAdd(true)}><Mail />{t("Kişi ekle", "Add person")}</Button><Button onClick={() => setInvite(true)}><UserPlus />{t("Davet et", "Invite")}</Button></div>}</SectionHead>
         <Panel className="p-1! sm:p-2!"><ul className="divide-y">{g.members.map((m) => { const x = g.travelers.find((y) => y.user_id === m.user_id); return (
           <li key={m.user_id} className="flex items-center gap-3 p-3"><Avatar name={g.userName(m.user_id)} src={m.profiles?.avatar_url} className="size-11" /><div className="min-w-0 flex-1"><p className="truncate font-semibold">{g.userName(m.user_id)}{m.user_id === uid && <span className="font-normal text-muted"> ({t("sen", "you")})</span>}</p><p className="truncate text-sm text-muted">{[partyOf(x)?.name, m.profiles?.preferences].filter(Boolean).join(", ") || t("Tek kişi", "Single")}</p></div>
             {m.role === "admin" && <Badge tone="primary"><Shield />{t("Yönetici", "Admin")}</Badge>}
@@ -47,7 +47,25 @@ export function Members({ g }: { g: GroupInfo }) {
         onSubmit={async ({ people, ...v }) => { const { data, error } = party.id ? await sb().from("parties").update(v).eq("id", party.id).select().single() : await sb().from("parties").insert({ ...v, group_id: gid }).select().single(); if (error) throw new Error(error.message); const ids = people as string[]; const out = g.travelers.filter((x) => x.party_id === data.id && !ids.includes(x.id)).map((x) => x.id);
           const ok = (!out.length || (await act(sb().from("travelers").update({ party_id: null }).in("id", out)))) && (!ids?.length || (await act(sb().from("travelers").update({ party_id: data.id }).in("id", ids)))); await act(Promise.resolve({ error: null }), ["parties", "travelers"]); if (ok) setParty(null); }} />}</Modal>
       {g.isAdmin && <InviteDialog gid={gid} name={g.group!.name} open={invite} onOpenChange={setInvite} />}
+      {g.isAdmin && <AddByEmail gid={gid} open={add} onOpenChange={setAdd} invite={() => { setAdd(false); setInvite(true); }} />}
     </div>
+  );
+}
+
+/** Adds someone who already has an account. They get a notification; people without an account need the invite link. */
+function AddByEmail({ gid, open, onOpenChange, invite }: { gid: string; open: boolean; onOpenChange: (o: boolean) => void; invite: () => void }) {
+  const { t } = useI18n(), [missing, setMissing] = useState("");
+  return (
+    <Modal open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setMissing(""); }} title={t("Gruba kişi ekle", "Add someone to the group")} description={t("TATİLPLANLA hesabı olan birini e-posta adresiyle ekle. Eklenen kişiye bildirim gider.", "Add someone who has a TATİLPLANLA account by their email. They get a notification.")}>
+      <EntityForm key={String(open)} initial={{ email: "" }} submit={t("Ekle", "Add")} fields={[{ name: "email", label: t("E-posta", "Email"), type: "email", required: true, max: 200 }]} onSubmit={async (v) => {
+        const email = String(v.email).trim(), { data, error } = await sb().rpc("add_member_by_email", { p_group: gid, p_email: email });
+        if (error) throw new Error(error.message);
+        if (data === "not_found") { setMissing(email); return; }
+        await act(Promise.resolve({ error: null }), ["group_members", "travelers"], data === "already" ? t("Bu kişi zaten grupta", "Already in the group") : t("Gruba eklendi, bildirim gönderildi", "Added and notified"));
+        onOpenChange(false);
+      }} />
+      {missing && <div role="status" className="mt-4 grid gap-3 rounded-xl bg-raised p-4 text-sm"><p>{t(`${missing} adresiyle kayıtlı bir hesap yok. Davet bağlantısı gönder, kaydolunca gruba katılır.`, `No account uses ${missing}. Send an invite link; they join the group when they sign up.`)}</p><Button variant="outline" size="sm" className="justify-self-start" onClick={invite}><UserPlus />{t("Davet bağlantısı oluştur", "Create an invite link")}</Button></div>}
+    </Modal>
   );
 }
 

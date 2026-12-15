@@ -52,6 +52,10 @@ export function notificationText(n: Pick<Notification, "type" | "data">, l: Loca
     case "settlement_confirmed": return { title: T("Ödemen onaylandı", "Payment confirmed"), body: T(`${d.name}, ${m()} tutarındaki ödemeyi onayladı.`, `${d.name} confirmed your payment of ${m()}.`) };
     case "settlement_rejected": return { title: T("Ödemen onaylanmadı", "Payment not confirmed"), body: T(`${d.name}, ${m()} tutarındaki ödemeyi almadığını belirtti.`, `${d.name} did not receive your payment of ${m()}.`) };
     case "task": return { title: T("Sana görev atandı", "Task assigned to you"), body: d.title };
+    case "member_added": return { title: T("Bir gruba eklendin", "You were added to a group"), body: T(`${d.name} seni ${d.title} grubuna ekledi.`, `${d.name} added you to ${d.title}.`) };
+    case "member_removed": return { title: T("Bir gruptan çıkarıldın", "You were removed from a group"), body: T(`${d.name} seni ${d.title} grubundan çıkardı.`, `${d.name} removed you from ${d.title}.`) };
+    case "member_joined": return { title: T("Gruba yeni biri katıldı", "Someone joined your group"), body: T(`${d.name}, ${d.title} grubuna katıldı.`, `${d.name} joined ${d.title}.`) };
+    case "member_left": return { title: T("Gruptan biri ayrıldı", "Someone left your group"), body: String(d.removed) === "true" ? T(`${d.name}, ${d.title} grubundan çıkarıldı.`, `${d.name} was removed from ${d.title}.`) : T(`${d.name}, ${d.title} grubundan ayrıldı.`, `${d.name} left ${d.title}.`) };
     case "broadcast": return { title: d.title, body: d.body ?? "" };
     default: return { title: "TATİLPLANLA", body: d.title ?? "" };
   }

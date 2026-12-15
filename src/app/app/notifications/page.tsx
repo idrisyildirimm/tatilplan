@@ -1,5 +1,5 @@
 "use client";
-import { Banknote, Bell, CalendarClock, CheckCheck, ListTodo, Megaphone, Plane, Trash2, Vote } from "lucide-react";
+import { Banknote, Bell, CalendarClock, CheckCheck, ListTodo, Megaphone, Plane, Trash2, UserMinus, UserPlus, Vote } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { sb } from "@/lib/supabase/client";
 import type { Notification } from "@/lib/types";
 import { cn, safePath } from "@/lib/utils";
 
-const icon = (k: string) => (/payment|settlement/.test(k) ? Banknote : k === "poll" ? Vote : /announcement|broadcast/.test(k) ? Megaphone : /transport|trip/.test(k) ? Plane : k === "task" || k === "docs_missing" ? ListTodo : /activity|program|hotel/.test(k) ? CalendarClock : Bell);
+const icon = (k: string) => (/payment|settlement/.test(k) ? Banknote : k === "poll" ? Vote : /announcement|broadcast/.test(k) ? Megaphone : /transport|trip/.test(k) ? Plane : k === "task" || k === "docs_missing" ? ListTodo : /activity|program|hotel/.test(k) ? CalendarClock : /member_(added|joined)/.test(k) ? UserPlus : /member_(removed|left)/.test(k) ? UserMinus : Bell);
 export default function Notifications() {
   const { t, l } = useI18n(), { uid } = useMe(), [f, setF] = useState<"all" | "new">("all"), { rows, loading } = useTable<Notification>("notifications", { user_id: uid }, { order: "created_at", desc: true, limit: 100 }), unread = rows.filter((n) => !n.read_at), list = f === "new" ? unread : rows, q = () => sb().from("notifications");
   const read = (ids: string[]) => act(q().update({ read_at: new Date().toISOString() }).in("id", ids), ["notifications"]);

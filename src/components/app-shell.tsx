@@ -11,6 +11,7 @@ import type { Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Logo, Mark } from "./brand";
 import { BloomMenu, Dock, type BloomAction } from "./dock";
+import { PushPrompt } from "./push-prompt";
 import { ThemeSwitch } from "./switches";
 import { Button } from "./ui/button";
 import { Avatar, Menu } from "./ui/misc";
@@ -62,7 +63,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       </header>
       {!online && <p role="status" className="flex items-center justify-center gap-2 bg-ink px-4 py-2 text-center text-sm text-bg"><WifiOff className="size-4" />{t("Çevrimdışısın. Cihazına kaydedilen son bilgileri görüyorsun.", "You are offline. This is the last saved information.")}</p>}
       {typeof notice === "string" && notice && <p role="status" className="bg-sun px-4 py-2 text-center text-sm font-medium text-[#12213a]">{notice}</p>}
-      <main id="main" className={cn("mx-auto max-w-6xl px-4 pb-32 pt-5 md:pb-16")}>{children}</main>
+      <main id="main" className={cn("mx-auto max-w-6xl px-4 pb-32 pt-5 md:pb-16")}><PushPrompt />{children}</main>
       {!inTrip && <Dock className="md:hidden" label={t("Alt menü", "Bottom menu")} items={[...nav.map((n) => ({ to: n.href, label: n.label, icon: n.icon, on: n.on })), { to: "/app/profile", label: t("Profil", "Profile"), icon: User, on: path.startsWith("/app/profile") }]} hub={<BloomMenu actions={add} />} />}
     </>
   );

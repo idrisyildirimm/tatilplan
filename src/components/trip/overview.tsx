@@ -18,7 +18,7 @@ import { DayRibbon } from "../day-ribbon";
 import { PollCard, pollOpen, usePolls } from "../polls";
 import { Button } from "../ui/button";
 import { Badge, People } from "../ui/misc";
-import { useWeather, WeatherIcon, WeatherList } from "../weather";
+import { useWeather, WeatherIcon, WeatherCard } from "../weather";
 import { useOfflineDocs } from "./documents";
 import { BudgetBar } from "./finance";
 import { TripLink } from "./link";
@@ -62,7 +62,7 @@ export function TripHome({ home }: { home?: boolean }) {
         </div>
         <div className="grid gap-10">
           {phase === "upcoming" && <section><H title={t("Eksik hazırlıklar", "Still missing")} to="tasks" link={t("Yapılacaklar", "Checklist")} /><ReadyList items={ready} max={6} /></section>}
-          {phase !== "past" && <section><H title={t("Hava durumu", "Weather")} /><WeatherList at={center} city={chosen[0]?.city} from={trip.start_date} to={trip.end_date} /></section>}
+          {phase !== "past" && <section><H title={t("Hava durumu", "Weather")} /><WeatherCard places={chosen} from={trip.start_date} to={trip.end_date} /></section>}
           <section><div className="mb-3 flex items-baseline justify-between"><h2 className="text-xl">{t("Duyurular", "Announcements")}</h2><Link href={`/app/groups/${trip.group_id}?tab=announcements`} className="text-sm font-semibold text-primary">{t("Tümü", "All")}</Link></div>{!ann.length ? <p className="text-sm text-muted">{t("Henüz duyuru yok.", "No announcements yet.")}</p> : <ul className="grid gap-3">{ann.map((a) => <li key={a.id} className="flex gap-3"><Megaphone className="mt-1 size-4.5 shrink-0 text-accent" /><div><p className="font-semibold">{a.title}</p>{a.body && <p className="line-clamp-2 text-sm text-muted">{a.body}</p>}</div></li>)}</ul>}</section>
           {home && notes.length > 0 && <section><div className="mb-3 flex items-baseline justify-between"><h2 className="text-xl">{t("Son bildirimler", "Latest notifications")}</h2><Link href="/app/notifications" className="text-sm font-semibold text-primary">{t("Tümü", "All")}</Link></div><ul className="grid gap-3">{notes.map((n) => { const x = notificationText(n, l); return <li key={n.id}><Link href={n.link ?? "/app/notifications"} className="flex gap-3 hover:text-primary">{n.type === "poll" ? <Vote className="mt-1 size-4.5 shrink-0 text-primary" /> : <Bell className="mt-1 size-4.5 shrink-0 text-primary" />}<span><b className={cn("block font-medium", !n.read_at && "font-semibold")}>{x.title}</b><span className="text-sm text-muted">{x.body}</span></span></Link></li>; })}</ul></section>}
           {!home && <Button asChild variant="outline"><TripLink to="reports"><Share2 />{t("Programı paylaş ya da indir", "Share or export the plan")}</TripLink></Button>}

@@ -10,6 +10,13 @@ export async function GET(req: NextRequest) {
   const auth = await requireUser();
   if ("error" in auth) return auth.error;
   const p = req.nextUrl.searchParams, lat = coord(p.get("lat"), 90), lng = coord(p.get("lng"), 180), from = p.get("from") ?? "", to = p.get("to") ?? "";
+  if (p.get("now") && lat !== null && lng !== null) { // conditions right now at the place, refreshed every 10 minutes
+    try {
+      const r = await remote<{ current: Record<string, number>; daily: Daily }>(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&timezone=auto&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1`, 600);
+      const c = r.current;
+      return NextResponse.json({ temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, day: c.is_day === 1, max: r.daily.temperature_2m_max[0], min: r.daily.temperature_2m_min[0], rain: r.daily.precipitation_probability_max?.[0] ?? null, at: c.time });
+    } catch (e) { return fail((e as Error).message, 502); }
+  }
   if (lat === null || lng === null || !D.test(from) || !D.test(to)) return fail("bad_request");
   const d = (x: Date) => formatISO(x, { representation: "date" });
   const today = new Date(), last = d(addDays(today, 15)), now = d(today);

@@ -8,10 +8,11 @@ import { LocaleSwitch, ThemeSwitch } from "@/components/switches";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/dialog";
 import { Avatar, Loading, Panel, Toggle } from "@/components/ui/misc";
-import { act, api, explain } from "@/lib/data";
+import { act, explain } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { useMe } from "@/lib/me";
 import { CURRENCIES } from "@/lib/money";
+import { enablePush } from "@/lib/push";
 import { publicUrl, sb } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 
@@ -46,17 +47,16 @@ export default function ProfilePage() {
     </div>
   );
 }
-const bytes = (s: string) => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 function Push({ on, save, uid }: { on: boolean; save: (v: boolean) => Promise<boolean>; uid: string }) {
   const { t } = useI18n(), [here, setHere] = useState<boolean | null>(null), [busy, setBusy] = useState(false), ok = typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window;
   useEffect(() => { if (ok) void navigator.serviceWorker.getRegistration().then(async (r) => setHere(!!(await r?.pushManager.getSubscription()))); }, [ok]);
   async function enable() {
     setBusy(true);
     try {
-      const r = await navigator.serviceWorker.getRegistration(), { key } = await api<{ key: string | null }>("/api/notify");
-      if (!r || !key) toast.info(t("Anlık bildirim bu kurulumda henüz açık değil.", "Push is not available in this installation yet."));
-      else if ((await Notification.requestPermission()) !== "granted") toast.error(t("Tarayıcı bildirim izni vermedi. Site ayarlarından açabilirsin.", "The browser blocked notifications. Allow them in the site settings."));
-      else { const s = (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON(); if (await act(sb().from("push_subscriptions").upsert({ endpoint: s.endpoint, user_id: uid, p256dh: s.keys!.p256dh, auth: s.keys!.auth }), [], t("Bu cihazda bildirimler açıldı", "Notifications are on for this device"))) setHere(true); if (!on) await save(true); }
+      const r = await enablePush(uid);
+      if (r === "unavailable") toast.info(t("Anlık bildirim bu kurulumda henüz açık değil.", "Push is not available in this installation yet."));
+      else if (r === "denied") toast.error(t("Tarayıcı bildirim izni vermedi. Site ayarlarından açabilirsin.", "The browser blocked notifications. Allow them in the site settings."));
+      else { setHere(true); toast.success(t("Bu cihazda bildirimler açıldı", "Notifications are on for this device")); if (!on) await save(true); }
     } catch { toast.error(t("Bildirim servisine ulaşılamadı. Biraz sonra tekrar dene.", "Could not reach the push service. Try again shortly.")); }
     setBusy(false);
   }

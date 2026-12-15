@@ -90,6 +90,22 @@ describe("privileges", () => {
   });
 });
 
+describe("membership", () => {
+  it("only admins add people by email, and everyone concerned is notified", async () => {
+    const dan = await user("Dan"), { data: { user: du } } = await admin.auth.admin.getUserById(dan.id);
+    expect((await bora.db.rpc("add_member_by_email", { p_group: gid, p_email: du!.email })).error?.message).toContain("not_allowed");
+    expect((await cem.db.rpc("add_member_by_email", { p_group: gid, p_email: du!.email })).error?.message).toContain("not_allowed");
+    expect(ok(await ada.db.rpc("add_member_by_email", { p_group: gid, p_email: "nobody-" + randomUUID() + "@example.test" }))).toBe("not_found");
+    expect(ok(await ada.db.rpc("add_member_by_email", { p_group: gid, p_email: du!.email!.toUpperCase() }))).toBe("added");
+    expect(ok(await ada.db.rpc("add_member_by_email", { p_group: gid, p_email: du!.email }))).toBe("already");
+    expect(ok(await dan.db.from("notifications").select("type").eq("type", "member_added")).length).toBe(1);
+    expect(ok(await bora.db.from("notifications").select("type").eq("type", "member_joined").eq("group_id", gid)).length).toBeGreaterThan(0);
+    ok(await ada.db.from("group_members").delete().eq("group_id", gid).eq("user_id", dan.id));
+    expect(ok(await dan.db.from("notifications").select("type,group_id").eq("type", "member_removed"))).toEqual([{ type: "member_removed", group_id: null }]);
+    expect(ok(await dan.db.from("groups").select("id").eq("id", gid))).toEqual([]);
+  });
+});
+
 describe("finance rules", () => {
   it("rejects shares that do not add up", async () => {
     expect((await ada.db.rpc("save_expense", expense({ shares: [{ traveler_id: tr.Ada, amount: 99 }] }))).error?.message).toContain("shares_mismatch");

@@ -14,7 +14,7 @@ import { Toggle } from "./ui/misc";
 type Values = Record<string, unknown>;
 interface Base { name: string; label: string; hint?: string; required?: boolean; half?: boolean; show?: (v: Values) => boolean }
 export type FieldDef = Base & (
-  | { type: "text" | "textarea" | "url" | "tel" | "date" | "time" | "datetime-local"; placeholder?: string; max?: number }
+  | { type: "text" | "textarea" | "url" | "email" | "tel" | "date" | "time" | "datetime-local"; placeholder?: string; max?: number }
   | { type: "number"; min?: number; step?: number; unit?: string }
   | { type: "money"; currency?: string }
   | { type: "select"; options: { value: string; label: string }[]; empty?: string }
@@ -62,12 +62,13 @@ export function EntityForm({ fields, initial = {}, onSubmit, submit, validate, c
       const val = v[f.name];
       const empty = val === undefined || val === null || val === "" || (Array.isArray(val) && !val.length);
       if (f.required && empty) err[f.name] = t("Bu alanı doldur.", "Fill in this field.");
+      if (f.type === "email" && !empty && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val))) err[f.name] = t("Geçerli bir e-posta adresi yaz.", "Enter a valid email address.");
       if (f.type === "url" && !empty && !/^https?:\/\/\S+\.\S+/i.test(String(val))) err[f.name] = t("https:// ile başlayan tam adresi yaz.", "Enter the full address, starting with https://");
       if ((f.type === "money" || f.type === "number") && !empty && !(Number(val) >= (f.type === "number" ? f.min ?? 0 : 0))) err[f.name] = t("Geçerli bir sayı gir.", "Enter a valid number.");
       if (f.type === "money") out[f.name] = Number(val || 0);
       else if (f.type === "number") out[f.name] = empty ? null : Number(val);
       else if (NULL_WHEN_EMPTY.has(f.type)) out[f.name] = empty ? null : val;
-      else if (f.type === "text" || f.type === "textarea" || f.type === "geo") out[f.name] = String(val ?? "").trim();
+      else if (f.type === "text" || f.type === "email" || f.type === "textarea" || f.type === "geo") out[f.name] = String(val ?? "").trim();
     }
     Object.assign(err, validate?.(out) ?? {});
     if (Object.values(err).some(Boolean)) {

@@ -3,7 +3,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, cl
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AlertTriangle, CalendarDays, Car, Copy, ExternalLink, GripVertical, List, MapPin, Pencil, Rows3, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { act, useTable } from "@/lib/data";
 import { days, findConflicts, fmt, fromMins, hm, mins, zonedNow } from "@/lib/dates";
@@ -108,16 +108,18 @@ export function ActivityRow({ a, who, clash, onEdit, handle }: RowProps & { hand
 }
 
 const PX = 52; // one hour
+/** True on screens at least 640 px wide. Server render assumes a phone, so nothing overflows before hydration. */
+const useWide = () => useSyncExternalStore((f) => { const m = matchMedia("(min-width: 640px)"); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, () => matchMedia("(min-width: 640px)").matches, () => false);
 function Timeline({ day, all, activities, clash, onEdit, onMove }: { day: string; all: string[]; activities: Activity[]; clash: Map<string, string[]>; onEdit: (a: Partial<Activity>) => void; onMove: (a: Activity, p: Partial<Activity>) => void }) {
-  const { t, l } = useI18n(), i = Math.max(0, Math.min(all.indexOf(day), all.length - 3)), cols = all.slice(i, i + 3), shown = activities.filter((a) => cols.includes(a.day) && a.start_time);
+  const { t, l } = useI18n(), n = useWide() ? 3 : 1, i = Math.max(0, Math.min(all.indexOf(day), all.length - n)), cols = all.slice(i, i + n), shown = activities.filter((a) => cols.includes(a.day) && a.start_time);
   const from = Math.min(8, ...shown.map((a) => Math.floor(mins(a.start_time!) / 60))), sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }));
   return (
     <DndContext id="timeline" sensors={sensors} onDragEnd={(e) => { const a = activities.find((x) => x.id === e.active.id); if (!a) return; const d = dur(a), m = Math.max(0, Math.min(1425, Math.round((mins(a.start_time!) + (e.delta.y / PX) * 60) / 15) * 15)), to = e.over ? String(e.over.id).slice(4) : a.day; if (m === mins(a.start_time!) && to === a.day) return; onMove(a, { day: to, start_time: fromMins(m), end_time: d === null ? null : fromMins(m + d) }); }}>
-      <div className="mt-4 overflow-x-auto rounded-panel border bg-surface"><div className="grid min-w-[34rem]" style={{ gridTemplateColumns: `3.25rem repeat(${cols.length},1fr)` }}>
+      <div className="mt-4 overflow-x-auto rounded-panel border bg-surface"><div className={cn("grid", n > 1 && "min-w-[34rem]")} style={{ gridTemplateColumns: `3.25rem repeat(${cols.length},minmax(0,1fr))` }}>
         <span />{cols.map((d) => <p key={d} className={cn("border-l p-2.5 text-center text-sm font-semibold", d === day && "text-primary")}>{fmt(d, "EEE d MMM", l)}{activities.filter((a) => a.day === d && !a.start_time).map((a) => <button key={a.id} onClick={() => onEdit(a)} className="mt-1 block w-full truncate rounded-md bg-raised px-2 py-1 text-left text-[13px] font-medium text-ink">{a.title}</button>)}</p>)}
         <div className="border-t">{Array.from({ length: 24 - from }, (_, k) => <p key={k} className="num pr-2 text-right text-[12px] text-muted" style={{ height: PX }}>{String(from + k).padStart(2, "0")}:00</p>)}</div>
         {cols.map((d) => <TimeCol key={d} d={d} hours={24 - from} onAdd={(m) => onEdit({ day: d, start_time: fromMins(from * 60 + m) })}>{shown.filter((a) => a.day === d).map((a) => { const peers = shown.filter((x) => x.day === d && clash.get(a.id)?.includes(x.id)), slot = peers.filter((x) => shown.indexOf(x) < shown.indexOf(a)).length; return <Block key={a.id} a={a} top={((mins(a.start_time!) - from * 60) / 60) * PX} height={Math.max(26, (Math.min(dur(a) ?? 45, 1440 - mins(a.start_time!)) / 60) * PX - 2)} left={peers.length ? (slot / (peers.length + 1)) * 100 : 0} width={100 / (peers.length + 1)} warn={clash.has(a.id)} onEdit={() => onEdit(a)} />; })}</TimeCol>)}
-      </div></div><p className="mt-2 text-[13px] text-muted">{t("Aktiviteyi sürükleyerek saatini ya da gününü değiştir. Boş bir saate dokunarak ekle.", "Drag an activity to change its time or day. Tap an empty hour to add one.")}</p>
+      </div></div><p className="mt-2 text-[13px] text-muted">{n > 1 ? t("Aktiviteyi sürükleyerek saatini ya da gününü değiştir. Boş bir saate dokunarak ekle.", "Drag an activity to change its time or day. Tap an empty hour to add one.") : t("Günü yukarıdan seç. Aktiviteyi basılı tutup sürükleyerek saatini değiştir, boş bir saate dokunarak ekle.", "Pick the day above. Press and drag an activity to change its time, tap an empty hour to add one.")}</p>
     </DndContext>
   );
 }
@@ -130,9 +132,16 @@ function Block({ a, top, height, left, width, warn, onEdit }: { a: Activity; top
   return <button ref={setNodeRef} {...attributes} {...listeners} onClick={onEdit} style={{ top, height, left: `${left}%`, width: `calc(${width}% - 4px)`, transform: CSS.Translate.toString(transform) }} className={cn("absolute ml-0.5 touch-none overflow-hidden rounded-lg border-l-4 px-2 py-1 text-left text-[13px] leading-tight", warn ? "border-warn bg-[color-mix(in_oklab,var(--warn)_16%,var(--surface))]" : "border-primary bg-[color-mix(in_oklab,var(--primary)_14%,var(--surface))]", isDragging && "z-10 shadow-xl")}><b className="block truncate">{a.title}</b><span className="num text-muted">{hm(a.start_time)}{a.end_time && `–${hm(a.end_time)}`}</span></button>;
 }
 function Calendar({ activities, clash, onDay, onAdd }: { activities: Activity[]; clash: Map<string, string[]>; onDay: (d: string) => void; onAdd: (d: string) => void }) {
-  const { trip } = useTrip(), { l, t } = useI18n(), list = days(trip.start_date, trip.end_date), lead = (new Date(trip.start_date + "T12:00").getDay() + 6) % 7;
+  const { trip } = useTrip(), { l, t } = useI18n(), wide = useWide(), list = days(trip.start_date, trip.end_date), lead = (new Date(trip.start_date + "T12:00").getDay() + 6) % 7;
+  const head = Array.from({ length: 7 }, (_, i) => <p key={i} className="text-center text-[13px] text-muted">{fmt(`2024-01-0${i + 1}`, wide ? "EEEE" : "EEEEEE", l)}</p>);
+  if (!wide) return ( // phones: seven narrow columns with a dot per activity; a tap opens the day in the list
+    <div className="mt-4 grid gap-3"><div className="grid grid-cols-7 gap-1">{head}
+      {list.map((d, i) => { const a = activities.filter((x) => x.day === d), warn = a.some((x) => clash.has(x.id)); return <button key={d} type="button" onClick={() => (a.length ? onDay(d) : onAdd(d))} style={i === 0 ? { gridColumnStart: lead + 1 } : undefined} aria-label={`${fmt(d, "d MMMM EEEE", l)}: ${a.length ? t(`${a.length} aktivite`, `${a.length} activities`) : t("boş, eklemek için dokun", "empty, tap to add")}`} className={cn("flex aspect-[4/5] min-w-0 flex-col items-center justify-start gap-1 rounded-lg border bg-surface pt-1.5", a.length && "border-primary/40")}><span className="font-display text-base font-bold">{fmt(d, "d", l)}</span><span aria-hidden className="flex flex-wrap justify-center gap-0.5 px-0.5">{a.slice(0, 6).map((x) => <i key={x.id} className={cn("size-1.5 rounded-full", clash.has(x.id) ? "bg-warn" : "bg-primary")} />)}</span>{warn && <AlertTriangle aria-hidden className="size-3 text-warn" />}</button>; })}</div>
+      <ul className="grid gap-2">{list.filter((d) => activities.some((x) => x.day === d)).map((d) => <li key={d}><button type="button" onClick={() => onDay(d)} className="flex w-full items-start gap-3 rounded-xl border bg-surface p-3 text-left"><span className="w-12 shrink-0 text-center"><b className="block font-display text-xl leading-none">{fmt(d, "d", l)}</b><span className="text-[12px] text-muted">{fmt(d, "EEE", l)}</span></span><span className="grid min-w-0 flex-1 gap-1">{activities.filter((x) => x.day === d).slice(0, 4).map((x) => <span key={x.id} className={cn("truncate text-sm", clash.has(x.id) && "text-warn")}><span className="num text-muted">{hm(x.start_time) || "··:··"}</span> {x.title}</span>)}</span></button></li>)}</ul>
+    </div>
+  );
   return (
-    <div className="mt-4 overflow-x-auto"><div className="grid min-w-[40rem] grid-cols-7 gap-1.5">{Array.from({ length: 7 }, (_, i) => <p key={i} className="text-center text-[13px] text-muted">{fmt(`2024-01-0${i + 1}`, "EEEE", l)}</p>)}
+    <div className="mt-4 overflow-x-auto"><div className="grid min-w-[40rem] grid-cols-7 gap-1.5">{head}
       {list.map((d, i) => { const a = activities.filter((x) => x.day === d); return <div key={d} style={i === 0 ? { gridColumnStart: lead + 1 } : undefined} className="flex min-h-32 flex-col rounded-xl border bg-surface p-2"><button onClick={() => onDay(d)} className="self-start rounded px-1 font-display text-lg font-bold hover:text-primary" aria-label={fmt(d, "d MMMM EEEE", l)}>{fmt(d, "d", l)}</button><ul className="grid flex-1 content-start gap-1">{a.slice(0, 4).map((x) => <li key={x.id}><button onClick={() => onDay(d)} className={cn("block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[12px]", clash.has(x.id) ? "bg-warn/15 text-warn" : "bg-primary/10")}>{hm(x.start_time)} {x.title}</button></li>)}{a.length > 4 && <li className="text-[12px] text-muted">+{a.length - 4}</li>}</ul>{!a.length && <button onClick={() => onAdd(d)} className="text-left text-[13px] text-muted hover:text-primary">{t("Ekle", "Add")}</button>}</div>; })}</div></div>
   );
 }
