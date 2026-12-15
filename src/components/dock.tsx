@@ -68,7 +68,7 @@ export function BloomMenu({ actions }: { actions: [BloomAction, BloomAction, Blo
         <D.Portal forceMount>
           <D.Overlay asChild forceMount><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="fixed inset-0 z-40 bg-[#0b1629]/75 backdrop-blur-md" /></D.Overlay>
           <D.Content forceMount aria-describedby={undefined} onClick={(e) => e.target === e.currentTarget && setOpen(false)} className="fixed inset-0 z-50 flex flex-col items-center justify-end pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none">
-            <D.Title className="pointer-events-none mb-3 font-display text-2xl font-bold text-white">{t("Ne eklemek istersin?", "What would you like to add?")}</D.Title>
+            <D.Title asChild><motion.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.2 }} className="pointer-events-none mb-3 font-display text-2xl font-bold text-white">{t("Ne eklemek istersin?", "What would you like to add?")}</motion.h2></D.Title>
             <div className="pointer-events-none relative aspect-square w-[min(23rem,100vw,58dvh)]">
               {actions.map((a, i) => { const turn = i * 120, rad = (turn * Math.PI) / 180; return (
                 <motion.div key={a.href} initial={{ scale: 0, rotate: -70 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0, rotate: 50, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 260, damping: 19, delay: i * 0.055 }} style={{ originX: 0.5, originY: 33 / 64 }} className="absolute inset-0">
