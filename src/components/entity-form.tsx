@@ -129,7 +129,7 @@ export function PeoplePicker({ label, hint, error, people, value, onChange }: { 
   );
 }
 
-export interface GeoHit { label: string; detail: string; lat: number; lng: number }
+export interface GeoHit { label: string; detail: string; lat: number; lng: number; km?: number | null }
 function GeoInput({ onText, onPick, near, value, ...p }: { id: string; value: string; near?: { lat: number; lng: number }; onText: (s: string) => void; onPick: (r: GeoHit) => void } & Omit<React.ComponentProps<"input">, "value">) {
   const { t, l } = useI18n();
   const [hits, setHits] = useState<GeoHit[] | null>(null);
@@ -146,7 +146,7 @@ function GeoInput({ onText, onPick, near, value, ...p }: { id: string; value: st
       <button type="button" onClick={search} aria-label={t("Haritada ara", "Find on the map")} className="absolute right-1 top-1 grid size-9 place-items-center rounded-lg text-primary hover:bg-raised">{busy ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}</button>
       {hits && (
         <ul className="absolute inset-x-0 top-12 z-20 max-h-56 overflow-y-auto rounded-xl border bg-surface p-1 shadow-xl">
-          {hits.map((h, i) => <li key={i}><button type="button" onClick={() => { onPick(h); setHits(null); }} className="flex w-full gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-raised"><MapPin className="mt-0.5 size-4 shrink-0 text-accent" /><span><span className="block font-medium">{h.label}</span><span className="line-clamp-2 block text-[13px] text-muted">{h.detail}</span></span></button></li>)}
+          {hits.map((h, i) => <li key={i}><button type="button" onClick={() => { onPick(h); setHits(null); }} className="flex w-full gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-raised"><MapPin className="mt-0.5 size-4 shrink-0 text-accent" /><span><span className="block font-medium">{h.label}</span><span className="line-clamp-2 block text-[13px] text-muted">{h.detail}</span>{h.km != null && <span className={cn("block text-[12px] font-semibold", h.km > 150 ? "text-warn" : "text-muted")}>{t(`Tatil şehrine ${h.km.toLocaleString(l)} km`, `${h.km.toLocaleString(l)} km from the trip city`)}</span>}</span></button></li>)}
           {!hits.length && <li className="px-3 py-2.5 text-sm text-muted">{t("Sonuç yok. Metni olduğu gibi kaydedebilirsin.", "No results. You can still save the text as it is.")}</li>}
         </ul>
       )}

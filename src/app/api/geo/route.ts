@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fail, requireUser } from "@/lib/supabase/server";
 import { coord, remote } from "@/lib/remote";
+import { haversine } from "@/lib/dates";
 
 /** ?q=…            address or venue search (OpenStreetMap Nominatim)
  *  ?q=…&kind=city  city search with country and time zone (Open-Meteo / GeoNames) */
@@ -17,8 +18,13 @@ export async function GET(req: NextRequest) {
     }
     const lat = coord(p.get("lat"), 90), lng = coord(p.get("lng"), 180);
     const near = lat !== null && lng !== null ? `&viewbox=${lng - 1},${lat + 1},${lng + 1},${lat - 1}` : "";
-    const r = await remote<{ name?: string; display_name: string; lat: string; lon: string }[]>(
-      `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=${l}&q=${encodeURIComponent(q)}${near}`, 86400 * 7);
-    return NextResponse.json({ hits: r.map((h) => ({ label: h.name || h.display_name.split(",")[0], detail: h.display_name, lat: Number(h.lat), lng: Number(h.lon) })) });
+    type H = { name?: string; display_name: string; lat: string; lon: string; category?: string; type?: string };
+    const r = await remote<H[]>(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&accept-language=${l}&q=${encodeURIComponent(q)}${near}`, 86400 * 7);
+    // seas and other open water are never a place you go to ("Karadeniz" otherwise lands mid-sea); nearer hits first
+    const water = (h: H) => (h.category === "natural" && ["water", "bay", "strait", "coastline"].includes(h.type ?? "")) || ["sea", "ocean"].includes(h.type ?? "");
+    const km = (h: H) => (lat !== null && lng !== null ? Math.round(haversine({ lat, lng }, { lat: Number(h.lat), lng: Number(h.lon) })) : null);
+    const hits = r.filter((h) => !water(h)).map((h) => ({ label: h.name || h.display_name.split(",")[0], detail: h.display_name, lat: Number(h.lat), lng: Number(h.lon), km: km(h) }));
+    if (lat !== null) hits.sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
+    return NextResponse.json({ hits: hits.slice(0, 6) });
   } catch (e) { return fail((e as Error).message, 502); }
 }
