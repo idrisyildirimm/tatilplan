@@ -17,6 +17,7 @@ import { Modal, useConfirm } from "../ui/dialog";
 import { Textarea } from "../ui/input";
 import { Avatar, Empty, Panel, People, SectionHead } from "../ui/misc";
 import { TripLink } from "./link";
+import { Story } from "./story";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm"];
 function useSigned(rows: Memory[]) {
@@ -31,7 +32,7 @@ function useSigned(rows: Memory[]) {
   return urls;
 }
 export function Memories() {
-  const { trip, people, userName, avatar, isAdmin, chosen, travelerAvatar } = useTrip(), { uid } = useMe(), { t, l, money } = useI18n(), f = useFinance(), { activities } = useActivities(), places = usePlaces().rows, { rows } = useTable<Memory>("memories", { trip_id: trip.id }, { order: "created_at" }), { rows: reviews } = useTable<Review>("trip_reviews", { trip_id: trip.id }), urls = useSigned(rows), [busy, setBusy] = useState<string | null>(null), [view, setView] = useState<number | null>(null), confirm = useConfirm();
+  const { trip, people, userName, avatar, isAdmin, chosen, travelerAvatar } = useTrip(), { uid } = useMe(), { t, l, money } = useI18n(), f = useFinance(), { activities } = useActivities(), places = usePlaces().rows, { rows } = useTable<Memory>("memories", { trip_id: trip.id }, { order: "created_at" }), { rows: reviews } = useTable<Review>("trip_reviews", { trip_id: trip.id }), urls = useSigned(rows), [busy, setBusy] = useState<string | null>(null), [view, setView] = useState<number | null>(null), [story, setStory] = useState(false), confirm = useConfirm();
   async function upload(files: FileList | null) {
     const list = [...(files ?? [])]; let ok = 0;
     for (const [i, file] of list.entries()) {
@@ -48,6 +49,11 @@ export function Memories() {
   const visited = places.filter((p) => p.visited), m = view !== null ? rows[view] : undefined, avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0, step = (d: number) => setView((v) => (v === null ? v : (v + d + rows.length) % rows.length));
   return (
     <>
+      <button onClick={() => setStory(true)} className="sheen relative mb-4 flex w-full items-center gap-4 overflow-hidden rounded-panel bg-linear-to-br from-[#0e7490] via-[#db2777] to-[#f59e0b] p-5 text-left text-white shadow-lg">
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white/20 ring-2 ring-white/60"><Play className="size-6 fill-white" /></span>
+        <span><span className="block font-display text-xl font-bold">{t("Tatil hikâyesini oynat", "Play the trip story")}</span><span className="block text-sm text-white/85">{t("Rakamlar, harcamalar, günler ve fotoğraflar, kısa bir hikâye olarak.", "Numbers, spending, days and photos as a short story.")}</span></span>
+      </button>
+      <Story open={story} onClose={() => setStory(false)} memories={rows} urls={urls} reviews={reviews} />
       <Panel className="mb-8"><h2>{t("Tatil özeti", "Trip summary")}</h2><p className="mt-2 max-w-2xl text-lg leading-relaxed">{t(`${chosen.map((c) => c.city).join(", ") || trip.name}, ${nights(trip.start_date, trip.end_date) + 1} gün, ${people.length} kişi. ${activities.length} aktivite, ${visited.length} ziyaret edilen yer, ${rows.length} anı.`, `${chosen.map((c) => c.city).join(", ") || trip.name}: ${nights(trip.start_date, trip.end_date) + 1} days, ${people.length} people, ${activities.length} activities, ${visited.length} places visited, ${rows.length} memories.`)}</p><div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3"><People people={people.map((p) => ({ name: p.name, src: travelerAvatar(p.id) }))} max={8} /><p className="num text-sm text-muted">{t("Gerçek harcama", "Actual spending")} <b className="text-base text-ink">{money(f.spent, trip.currency)}</b>, {t("kişi başı", "per person")} {money(f.perHead, trip.currency)}</p>{avg > 0 && <p className="flex items-center gap-1.5 text-sm"><Star className="size-4 fill-sun text-sun" /><b>{avg.toFixed(1)}</b> ({t(`${reviews.length} yorum`, `${reviews.length} reviews`)})</p>}</div></Panel>
       <SectionHead title={t("Fotoğraf ve videolar", "Photos and videos")}><label className={cn("inline-flex h-11 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-primary-fg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring", busy && "pointer-events-none opacity-60")}><Upload className="size-4" />{busy ? t(`Yükleniyor ${busy}`, `Uploading ${busy}`) : t("Fotoğraf ekle", "Add photos")}<input type="file" multiple accept={TYPES.join()} className="sr-only" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} /></label></SectionHead>
       {!rows.length ? <Empty icon={Camera} title={t("Albüm boş", "The album is empty")} body={t("Fotoğrafları yalnızca bu grubun üyeleri görebilir.", "Only members of this group can see the photos.")} /> : <ul className="columns-2 gap-2.5 sm:columns-3">{rows.map((x, i) => <li key={x.id} className="mb-2.5 break-inside-avoid"><button onClick={() => setView(i)} aria-label={x.caption || t(`${i + 1}. anı`, `Memory ${i + 1}`)} className="relative block w-full overflow-hidden rounded-xl bg-raised">{!urls[x.path] ? <span className="block aspect-[4/3] animate-pulse" /> : x.kind === "image" ? <img src={urls[x.path]} alt={x.caption} loading="lazy" className="w-full" /> : <><video src={`${urls[x.path]}#t=0.1`} preload="metadata" muted playsInline className="w-full" /><span className="absolute inset-0 grid place-items-center"><Play className="size-11 rounded-full bg-black/55 p-2.5 text-white" /></span></>}</button></li>)}</ul>}

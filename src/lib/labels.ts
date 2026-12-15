@@ -56,6 +56,16 @@ export function notificationText(n: Pick<Notification, "type" | "data">, l: Loca
     case "member_removed": return { title: T("Bir gruptan çıkarıldın", "You were removed from a group"), body: T(`${d.name} seni ${d.title} grubundan çıkardı.`, `${d.name} removed you from ${d.title}.`) };
     case "member_joined": return { title: T("Gruba yeni biri katıldı", "Someone joined your group"), body: T(`${d.name}, ${d.title} grubuna katıldı.`, `${d.name} joined ${d.title}.`) };
     case "member_left": return { title: T("Gruptan biri ayrıldı", "Someone left your group"), body: String(d.removed) === "true" ? T(`${d.name}, ${d.title} grubundan çıkarıldı.`, `${d.name} was removed from ${d.title}.`) : T(`${d.name}, ${d.title} grubundan ayrıldı.`, `${d.name} left ${d.title}.`) };
+    case "tomorrow": {
+      const x = n.data as unknown as { title: string; count: number; first: { title: string; at: string | null } | null; depart: { kind: string; from: string; to: string; at: string | null } | null; hotel: string | null; weather: { max: number; min: number; rain: number | null } | null };
+      const bits = [
+        x.depart && T(`${x.depart.at ? `${x.depart.at} ` : ""}${TRANSPORTS[x.depart.kind as TransportKind]?.tr ?? "Yolculuk"}: ${x.depart.from} – ${x.depart.to}`, `${x.depart.at ? `${x.depart.at} ` : ""}${TRANSPORTS[x.depart.kind as TransportKind]?.en ?? "Departure"}: ${x.depart.from} – ${x.depart.to}`),
+        x.hotel && T(`Otele giriş: ${x.hotel}`, `Check-in: ${x.hotel}`),
+        x.count ? (x.first ? T(`${x.count} plan, ilki ${x.first.at ? `${x.first.at} ` : ""}${x.first.title}`, `${x.count} ${x.count === 1 ? "plan" : "plans"}, first ${x.first.at ? `${x.first.at} ` : ""}${x.first.title}`) : "") : T("Programda plan yok, serbest gün.", "Nothing planned: a free day."),
+        x.weather && T(`Hava ${x.weather.max}°/${x.weather.min}°${x.weather.rain !== null ? `, yağış %${x.weather.rain}` : ""}`, `Weather ${x.weather.max}°/${x.weather.min}°${x.weather.rain !== null ? `, ${x.weather.rain}% rain` : ""}`),
+      ].filter(Boolean);
+      return { title: T(`Yarın: ${x.title}`, `Tomorrow: ${x.title}`), body: bits.join(". ") };
+    }
     case "broadcast": return { title: d.title, body: d.body ?? "" };
     default: return { title: "TATİLPLANLA", body: d.title ?? "" };
   }

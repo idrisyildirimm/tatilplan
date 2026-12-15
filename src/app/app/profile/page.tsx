@@ -1,5 +1,5 @@
 "use client";
-import { Camera, ChevronRight, Download, KeyRound, LogOut, Shield, Trash2 } from "lucide-react";
+import { CalendarPlus, Camera, ChevronRight, Copy, Download, KeyRound, LogOut, RefreshCw, Shield, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -42,6 +42,7 @@ export default function ProfilePage() {
       <Panel><h2 className="mb-4">{t("Kişisel bilgiler", "Personal details")}</h2><EntityForm key={p.id} initial={{ ...p }} submit={t("Kaydet", "Save")} fields={[{ name: "full_name", label: t("Ad soyad", "Full name"), type: "text", required: true, max: 120 }, { name: "phone", label: t("Telefon", "Phone"), type: "tel", max: 40, half: true, placeholder: "+90" }, { name: "birth_date", label: t("Doğum tarihi", "Date of birth"), type: "date", half: true }, { name: "default_currency", label: t("Varsayılan para birimi", "Default currency"), type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })) }, { name: "preferences", label: t("Tatil tercihlerin", "Travel preferences"), type: "textarea", max: 1000, placeholder: t("Vejetaryenim, erken kalkmayı sevmem, müze severim", "Vegetarian, not an early riser, loves museums"), hint: t("Grup arkadaşların görür, asistan önerilerinde kullanılır.", "Visible to your group and used for assistant suggestions.") }, { name: "emergency_name", label: t("Acil durumda aranacak kişi", "Emergency contact"), type: "text", half: true }, { name: "emergency_phone", label: t("Telefonu", "Their phone"), type: "tel", half: true }]} onSubmit={async (v) => { await save(v as Partial<Profile>); }} /></Panel>
       <Panel id="bildirimler"><h2 className="mb-2">{t("Bildirimler", "Notifications")}</h2><Toggle label={t("E-posta", "Email")} hint={email} checked={p.notify_email} onChange={(v) => void save({ notify_email: v }, false)} /><Push on={p.notify_push} save={(v) => save({ notify_push: v }, false)} uid={uid} /><Toggle label="WhatsApp" hint={p.phone ? t("Site yöneticisi WhatsApp'ı bağladığında çalışır.", "Works once the site admin connects WhatsApp.") : t("Önce telefon numaranı kaydet.", "Save your phone number first.")} disabled={!p.phone} checked={p.notify_whatsapp} onChange={(v) => void save({ notify_whatsapp: v }, false)} /></Panel>
       <Panel className="flex flex-wrap items-center justify-between gap-3"><h2>{t("Dil ve görünüm", "Language and appearance")}</h2><div className="flex items-center gap-1"><LocaleSwitch onChange={(x) => void save({ locale: x }, false)} /><ThemeSwitch /></div></Panel>
+      <CalendarFeed />
       <Install />
       <Panel><h2 className="mb-3">{t("Hesap", "Account")}</h2><div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href="/reset-password"><KeyRound />{t("Şifreyi değiştir", "Change password")}</Link></Button><Button variant="outline" onClick={() => void signOut()}><LogOut />{t("Çıkış yap", "Sign out")}</Button><Button variant="ghost" className="text-bad" onClick={remove}><Trash2 />{t("Hesabımı sil", "Delete my account")}</Button></div><span lang={l} /></Panel>
     </div>
@@ -70,4 +71,34 @@ function Install() {
   useEffect(() => { const f = (e: Event) => { e.preventDefault(); setEv(e as InstallEvent); }; addEventListener("beforeinstallprompt", f); const h = setTimeout(() => setIos(/iPhone|iPad/.test(navigator.userAgent) && !matchMedia("(display-mode: standalone)").matches), 0); return () => { removeEventListener("beforeinstallprompt", f); clearTimeout(h); }; }, []);
   if (!ev && !ios) return null;
   return <Panel className="flex flex-wrap items-center justify-between gap-3"><div><h2>{t("Telefonuna yükle", "Install the app")}</h2>{ios && <p className="mt-1 text-sm text-muted">{t("Safari'de Paylaş düğmesine, sonra Ana Ekrana Ekle'ye dokun.", "In Safari, tap Share, then Add to Home Screen.")}</p>}</div>{ev && <Button onClick={() => void ev.prompt().then(() => setEv(null))}><Download />{t("Yükle", "Install")}</Button>}</Panel>;
+}
+
+/** A private calendar address: the phone's calendar follows every trip and keeps it up to date. */
+function CalendarFeed() {
+  const { t } = useI18n(), { uid } = useMe(), confirm = useConfirm(), [token, setToken] = useState<string | null | undefined>(undefined), [busy, setBusy] = useState(false);
+  useEffect(() => { void sb().from("calendar_feeds").select("token").eq("user_id", uid).maybeSingle().then(({ data }) => setToken(data?.token ?? null)); }, [uid]);
+  async function make(renew = false) {
+    setBusy(true);
+    if (renew) await sb().from("calendar_feeds").delete().eq("user_id", uid);
+    const { data, error } = await sb().from("calendar_feeds").insert({ user_id: uid }).select("token").single();
+    setBusy(false);
+    if (error) { toast.error(explain(error.message)); return; }
+    setToken(data.token); if (renew) toast.success(t("Yeni adres hazır. Eski adres artık çalışmıyor.", "New address ready. The old one no longer works."));
+  }
+  const https = token ? `${location.origin}/api/calendar/${token}.ics` : "", webcal = https.replace(/^https?:/, "webcal:");
+  return (
+    <Panel>
+      <h2 className="mb-1 flex items-center gap-2"><CalendarPlus className="size-5 text-primary" />{t("Takvime abone ol", "Subscribe in your calendar")}</h2>
+      <p className="mb-3 text-sm text-muted">{t("Bütün tatillerin, programın, otel girişleri ve yolculuklar telefonunun takviminde görünür. Programda bir şey değişince takvim de kendiliğinden güncellenir (takvim uygulaması birkaç saatte bir yeniler).", "All your trips, plans, check-ins and journeys show up in your phone's calendar and update by themselves when the plan changes (calendar apps refresh every few hours).")}</p>
+      {token === undefined ? null : !token ? <Button busy={busy} onClick={() => void make()}><CalendarPlus />{t("Takvim adresimi oluştur", "Create my calendar address")}</Button> : <>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild><a href={webcal}><CalendarPlus />{t("iPhone ve Mac takvimine ekle", "Add to iPhone and Mac Calendar")}</a></Button>
+          <Button asChild variant="outline"><a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noreferrer">{t("Google Takvim'e ekle", "Add to Google Calendar")}</a></Button>
+          <Button variant="outline" onClick={() => void navigator.clipboard.writeText(https).then(() => toast.success(t("Adres kopyalandı", "Address copied")))}><Copy />{t("Adresi kopyala", "Copy address")}</Button>
+          <Button variant="ghost" busy={busy} onClick={async () => { if (await confirm({ title: t("Adres yenilensin mi?", "Renew the address?"), body: t("Eski adresle abone olunan takvimler artık güncellenmez. Yeni adresle yeniden abone olman gerekir.", "Calendars subscribed with the old address stop updating. You will need to subscribe again."), action: t("Yenile", "Renew") })) void make(true); }}><RefreshCw />{t("Adresi yenile", "Renew address")}</Button>
+        </div>
+        <p className="mt-2 text-[13px] text-muted">{t("Bu adres sana özel. Paylaşırsan, onu bilen herkes tatil programını görebilir; öyle olursa adresi yenile.", "This address is private. Anyone who has it can see your trip plans; renew it if it gets out.")}</p>
+      </>}
+    </Panel>
+  );
 }

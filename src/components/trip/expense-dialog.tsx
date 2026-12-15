@@ -1,8 +1,8 @@
 "use client";
-import { Paperclip } from "lucide-react";
+import { Camera, Paperclip, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { act, explain, invalidate } from "@/lib/data";
+import { act, api, explain, invalidate } from "@/lib/data";
 import { fmt, zonedNow } from "@/lib/dates";
 import { useRates, type PaymentState } from "@/lib/finance";
 import { useI18n } from "@/lib/i18n";
@@ -49,9 +49,30 @@ function Form({ expense: e, shares: old, payment: p, onClose }: ExpenseDraft & {
     if (file) await act(uploadDoc({ file, title: t(`${title.trim()} dekontu`, `Receipt: ${title.trim()}`), kind: "receipt", visibility: personal ? "private" : "group", group_id: trip.group_id, trip_id: trip.id, link: { expense_id: data as string } }), ["documents"]);
     toast.success(t("Harcama kaydedildi", "Expense saved")); await invalidate("expenses", "expense_shares"); onClose();
   }
+  const [scan, setScan] = useState<"idle" | "busy" | "done">("idle");
+  // a photo of the receipt fills the form; the person checks it before saving, and the photo is attached as the receipt
+  async function read(f: File | undefined) {
+    if (!f) return;
+    setScan("busy"); setFile(f);
+    try {
+      const r = await api<{ is_receipt: boolean; merchant: string | null; title: string | null; total: number | null; currency: Currency | null; date: string | null; category: string | null }>("/api/ai/receipt", { trip_id: trip.id, image: await shrink(f), locale: l });
+      if (!r.is_receipt) { toast.error(t("Bu fotoğrafta bir fiş bulunamadı. Fişi düz ve net çekip tekrar dene.", "No receipt found in this photo. Take a flat, sharp photo and try again.")); setScan("idle"); return; }
+      if (r.total) setAmount(String(r.total)); if (r.currency) setCur(r.currency); if (r.title || r.merchant) setTitle((r.title ?? r.merchant)!); if (r.merchant) setPayee(r.merchant);
+      if (r.date && r.date <= zonedNow(trip.timezone).day) setDate(r.date); if (r.category && r.category in EXPENSE_CATS) setCat(r.category);
+      setScan("done");
+      if (!r.total) toast.info(t("Toplam tutar okunamadı, elle gir.", "The total could not be read. Enter it yourself."));
+    } catch (x) { toast.error(explain((x as Error).message)); setScan("idle"); }
+  }
   const errs = Object.values(err).filter(Boolean);
   return (
     <form onSubmit={save} noValidate className="grid grid-cols-2 gap-x-3 gap-y-4">
+      {!e && <div className="col-span-2">
+        <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-panel border border-dashed border-primary/40 bg-primary/6 px-3.5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10 ${scan === "busy" ? "pointer-events-none opacity-70" : ""}`}>
+          {scan === "busy" ? <Sparkles className="size-5 shrink-0 animate-pulse" /> : <Camera className="size-5 shrink-0" />}
+          <span className="grid">{scan === "busy" ? t("Fiş okunuyor…", "Reading the receipt…") : scan === "done" ? t("Fiş okundu. Bilgileri kontrol edip kaydet.", "Receipt read. Check the details, then save.") : t("Fişin fotoğrafını çek, formu doldurayım", "Snap the receipt to fill in the form")}
+            <span className="text-[12px] font-normal text-muted">{t("Yapay zekâ okur, yanlış olabilir. Fiş dekont olarak da eklenir.", "Read by AI and may be wrong. The photo is attached as the receipt.")}</span></span>
+          <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={t("Fiş fotoğrafı", "Receipt photo")} disabled={scan === "busy"} onChange={(x) => { void read(x.target.files?.[0]); x.target.value = ""; }} />
+        </label></div>}
       <Field label={t("Tutar", "Amount")} error={err.amount} className="col-span-2">{(a) => <div className="flex"><Input {...a} autoFocus inputMode="decimal" type="number" step="0.01" min={0} value={amount} onChange={(x) => setAmount(x.target.value)} className="num h-14 rounded-r-none font-display text-2xl font-bold sm:text-2xl" placeholder="0" /><Select aria-label={t("Para birimi", "Currency")} disabled={!!(p || e?.payment_id)} value={cur} onChange={(x) => { setCur(x.target.value as Currency); setRate(null); }} className="h-14 w-28 rounded-l-none border-l-0 bg-raised">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></div>}</Field>
       {cur !== trip.currency && <Field className="col-span-2" label={t(`Kur: 1 ${cur} kaç ${trip.currency}?`, `Rate: 1 ${cur} in ${trip.currency}`)} error={err.rate} hint={[base > 0 && `${money(base, trip.currency)}`, rate === null && rates.date ? t(`Avrupa Merkez Bankası, ${fmt(rates.date, "d MMM yyyy", l)}. Ödediğin kur farklıysa değiştir.`, `European Central Bank, ${fmt(rates.date, "d MMM yyyy", l)}. Change it if you paid a different rate.`) : ""].filter(Boolean).join(". ")}>{(a) => <Input {...a} type="number" step="any" min={0} inputMode="decimal" className="num" value={rate ?? (market ? market.toFixed(6) : "")} onChange={(x) => setRate(x.target.value)} />}</Field>}
       <Field label={t("Ne için?", "What for?")} error={err.title} className="col-span-2">{(a) => <Input {...a} value={title} maxLength={160} onChange={(x) => setTitle(x.target.value)} placeholder={t("Akşam yemeği", "Dinner")} />}</Field>
@@ -68,4 +89,12 @@ function Form({ expense: e, shares: old, payment: p, onClose }: ExpenseDraft & {
       <div className="sticky -bottom-5 z-10 col-span-2 -mx-5 -mb-5 bg-surface px-5 pb-5 pt-3">{errs.length > 0 && <p role="alert" className="mb-2 text-sm text-bad">{errs[0]}</p>}<Button type="submit" busy={busy} className="w-full">{t("Kaydet", "Save")}</Button></div>
     </form>
   );
+}
+
+/** Phone photos are large; 1600 px JPEG is plenty to read a receipt and keeps the upload small. */
+async function shrink(f: File): Promise<string> {
+  const img = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height); img.close();
+  return c.toDataURL("image/jpeg", 0.85);
 }

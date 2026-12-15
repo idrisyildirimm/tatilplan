@@ -1,4 +1,5 @@
 "use client";
+import { LocationSharer } from "./live-location";
 import { Banknote, Bed, Camera, FileDown, FolderLock, House, LayoutGrid, ListTodo, Map as MapIcon, MapPinned, Plane, Scale, Settings2, Sparkles, Vote, CalendarDays, Compass } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -57,6 +58,7 @@ function Frame() {
           <TripLink className="mb-5 block"><Cover src={trip.cover_url} className="flex h-24 items-end rounded-panel p-4 text-white"><div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-[#0b1629]/85 to-[#0b1629]/25" /><div className="min-w-0"><p className="truncate font-display text-xl font-bold leading-tight">{trip.name}</p><p className="truncate text-sm opacity-90">{[chosen.map((d) => d.city).join(", "), fmtRange(trip.start_date, trip.end_date, l), t(`${nights(trip.start_date, trip.end_date)} gece`, `${nights(trip.start_date, trip.end_date)} nights`)].filter(Boolean).join(", ")}</p></div></Cover></TripLink>
         )}
         <Section id={now.id} />
+        <LocationSharer />
       </div>
       <Dock className="lg:hidden" label={t("Tatil alt menüsü", "Trip bottom menu")} link={TripLink as DockLink} items={main.map((s) => ({ to: s.id, label: s.label, icon: s.icon, on: s === now }))}
         hub={<button onClick={() => setMore(true)} aria-haspopup="dialog" className={cn(hubClass, "gap-0.5 text-[11.5px] font-semibold", main.includes(now) ? "bg-surface text-ink dark:bg-raised" : "bg-accent text-accent-fg")}><LayoutGrid className="size-5.5" />{t("Tümü", "More")}</button>} />

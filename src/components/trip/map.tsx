@@ -15,6 +15,7 @@ import { cn, safeUrl } from "@/lib/utils";
 import { Button } from "../ui/button";
 import { Empty, SectionHead, Segmented } from "../ui/misc";
 import { directionsUrl } from "./link";
+import { ShareControl, useLiveLocations } from "./live-location";
 
 maplibre.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 interface Pin { id: string; name: string; sub: string; lat: number; lng: number; kind: string; color: string; n?: number }
@@ -101,6 +102,20 @@ export function TripMap() {
     if (src) src.setData(data); else { m.addSource("route", { type: "geojson", data }); m.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": resolvedTheme === "dark" ? "#f57bb0" : "#b81d65", "line-width": 5, "line-opacity": 0.85 } }); }
     if (route.data?.geometry.type === "LineString") { const b = new maplibre.LngLatBounds(); route.data.geometry.coordinates.forEach((c) => b.extend(c as [number, number])); stops.forEach((p) => b.extend([p.lng, p.lat])); m.fitBounds(b, { padding: 50, maxZoom: 15, duration: 500 }); }
   }, [route.data, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // people sharing their location right now, as round initials
+  const live = useLiveLocations(), liveMarks = useRef<maplibre.Marker[]>([]), { userName } = useTrip(), liveSig = live.map((x) => `${x.user_id}${x.lat}${x.lng}`).join();
+  useEffect(() => {
+    const m = map.current; if (!m || !ready) return;
+    liveMarks.current.forEach((x) => x.remove());
+    liveMarks.current = live.map((x) => {
+      const el = document.createElement("div"), name = userName(x.user_id);
+      el.style.cssText = "display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:3px solid #fff;background:#16a34a;color:#fff;font:700 12px var(--font-sans);box-shadow:0 0 0 6px rgb(22 163 74/.25),0 2px 8px rgb(0 0 0/.35)";
+      el.textContent = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toLocaleUpperCase(l);
+      const body = document.createElement("div"), b = document.createElement("b"), s2 = document.createElement("div"), a = document.createElement("a");
+      b.textContent = name; s2.textContent = new Date(x.updated_at).toLocaleTimeString(l, { hour: "2-digit", minute: "2-digit" }); a.textContent = t("Yanına git", "Walk there"); a.href = directionsUrl({ lat: x.lat, lng: x.lng, name }); a.target = "_blank"; a.rel = "noreferrer"; a.style.cssText = "color:var(--primary);font-weight:600"; body.append(b, s2, a);
+      return new maplibre.Marker({ element: el }).setLngLat([x.lng, x.lat]).setPopup(new maplibre.Popup({ offset: 20, closeButton: false }).setDOMContent(body)).addTo(m);
+    });
+  }, [liveSig, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const m = map.current; if (!m || !ready) return;
     nearMarks.current.forEach((x) => x.remove());
@@ -137,6 +152,7 @@ export function TripMap() {
       <SectionHead title={t("Harita", "Map")}><select aria-label={t("Gün seç", "Choose a day")} value={day} onChange={(e) => setDay(e.target.value)} className="h-11 rounded-control border bg-surface px-3 text-sm font-medium"><option value="">{t("Bütün tatil", "Whole trip")}</option>{days(trip.start_date, trip.end_date).map((d) => <option key={d} value={d}>{t(`${fmt(d, "d MMMM EEE", l)} rotası`, `Route for ${fmt(d, "EEE d MMMM", l)}`)}</option>)}</select>{day && <Segmented label={t("Ulaşım şekli", "Travel mode")} value={mode} onChange={setMode} items={[{ value: "car", label: <><Car />{t("Araç", "Car")}</> }, { value: "foot", label: <><Footprints />{t("Yürüyüş", "Walk")}</> }]} />}<Button variant="outline" size="icon" aria-label={t("Konumumu göster", "Show my location")} onClick={locate}><LocateFixed /></Button></SectionHead>
       {<><div className="scroll-x mb-2 flex gap-2">{groups.filter(([k]) => !day || k in NEAR).map(([k, n]) => { const isNear = k in NEAR, on = isNear ? !!near[k] : !off.includes(k), busy = loadingK.includes(k); return <button key={k} type="button" aria-pressed={on} onClick={() => (isNear ? toggle(k) : setOff(off.includes(k) ? off.filter((x) => x !== k) : [...off, k]))} className={cn("flex h-9 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors", on ? "border-transparent text-white" : "bg-surface hover:bg-raised")} style={on ? { background: COLORS[k] } : undefined}>{busy ? <Loader2 className="size-3.5 animate-spin" /> : <i className="size-3 rounded-full ring-2 ring-white" style={{ background: COLORS[k] }} />}{n}{near[k] && <span className="num opacity-90">{near[k].length}</span>}</button>; })}</div>
         <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">{t("Oteller, yeme içme, gezilecek yerler ve havalimanı/durak düğmelerine dokununca çevredeki gerçek yerler haritada görünür. Kaynak: OpenStreetMap.", "Tap hotels, food, sights or airports and stops to show real places nearby. Source: OpenStreetMap.")}{moved && Object.keys(near).length > 0 && <Button size="sm" variant="outline" onClick={again}><Search />{t("Bu bölgede ara", "Search this area")}</Button>}</p></>}
+      <ShareControl />
       {strays.length > 0 && <p role="note" className="mb-3 flex gap-2 rounded-xl bg-warn/12 p-3 text-sm text-warn"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><span>{t(`Şu yerlerin konumu tatil şehrinden çok uzakta: ${strays.map((p) => `${p.name} (${Math.round(Math.min(...cities.map((c) => haversine(c, p))))} km)`).join(", ")}. Adres yanlış seçilmiş olabilir. Program ya da ilgili bölümden düzenleyip doğru yeri seç.`, `These are very far from the trip's city: ${strays.map((p) => `${p.name} (${Math.round(Math.min(...cities.map((c) => haversine(c, p))))} km)`).join(", ")}. The address was probably mis-picked. Edit it in the programme or its section.`)}</span></p>}
       {!any ? <Empty icon={MapIcon} title={t("Haritada gösterilecek yer yok", "Nothing to show yet")} body={t("Bir şehir ekle ya da otel ve aktivitelerin adresini arayarak seç.", "Add a city, or pick addresses for hotels and activities.")} /> : failed ? <Empty icon={MapIcon} title={t("Bu tarayıcı haritayı gösteremiyor", "This browser cannot show the map")} body={t("Aşağıdaki liste ve yol tarifleri çalışmaya devam eder.", "The list and directions below still work.")} /> : <div ref={box} role="region" aria-label={t("Tatil haritası", "Trip map")} className="h-[min(62dvh,36rem)] overflow-hidden rounded-photo border" />}
       {day && <div className="mt-4">{stops.length < 2 ? <p className="text-sm text-muted">{t("Rota için bu günde konumu olan en az iki durak olmalı.", "A route needs at least two stops with a location on this day.")}</p> : route.loading ? <p className="text-sm text-muted">{t("Rota hesaplanıyor", "Working out the route")}</p> : route.data ? <p className="num font-semibold">{t("Toplam", "Total")} {dist(route.data.distance)}, {Math.round(route.data.duration / 60)} {t("dk", "min")}<span className="font-normal text-muted"> ({t("trafik hariç", "without traffic")})</span></p> : <p className="text-sm text-warn">{t("Yol rotası alınamadı, kuş uçuşu uzaklıklar gösteriliyor.", "No road route available. Straight-line distances are shown.")}</p>}</div>}

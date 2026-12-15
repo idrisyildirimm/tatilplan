@@ -39,8 +39,14 @@ const z = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
 const utc = (day: string, time: string, zone: string) => { let at = new Date(`${day}T${time}:00Z`); for (let i = 0; i < 2; i++) at = new Date(at.getTime() + msUntil(day, time, zone, at)); return at; };
 const txt = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 function fold(line: string) { const e = new TextEncoder(); let out = "", n = 0; for (const ch of line) { const b = e.encode(ch).length; if (n + b > 74) { out += "\r\n "; n = 1; } out += ch; n += b; } return out; }
+export interface IcsTrip { trip: Trip; activities: Activity[]; hotels: Hotel[]; transports: Transport[] }
 /** iCalendar file with the programme, hotel stays and journeys. Times are stored in UTC from the trip's own time zone. */
-export function toIcs({ trip, activities, hotels, transports, alarm = 30 }: { trip: Trip; activities: Activity[]; hotels: Hotel[]; transports: Transport[]; alarm?: number }) {
+export function toIcs({ alarm = 30, ...one }: IcsTrip & { alarm?: number }) { return toCalendar(one.trip.name, [one], alarm); }
+/** One calendar with several trips, for the subscription feed. */
+export function toCalendar(name: string, trips: IcsTrip[], alarm = 30) {
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TatilPlanla//TR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${txt(name)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H", ...trips.flatMap((x) => tripEvents(x, alarm)).flat(), "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+}
+function tripEvents({ trip, activities, hotels, transports }: IcsTrip, alarm: number) {
   const ev: string[][] = [], add = (uid: string, summary: string, dates: string[], o: { location?: string; description?: string; geo?: [number, number]; alarm?: boolean } = {}) => ev.push(["BEGIN:VEVENT", `UID:${uid}@tripcrew`, `DTSTAMP:${z(new Date())}`, ...dates, `SUMMARY:${txt(summary)}`, ...(o.location ? [`LOCATION:${txt(o.location)}`] : []), ...(o.description ? [`DESCRIPTION:${txt(o.description)}`] : []), ...(o.geo ? [`GEO:${o.geo[0]};${o.geo[1]}`] : []), ...(o.alarm ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${txt(summary)}`, `TRIGGER:-PT${alarm}M`, "END:VALARM"] : []), "END:VEVENT"]);
   const d = (x: string) => x.replaceAll("-", ""), plus = (x: string) => new Date(Date.parse(x + "T00:00:00Z") + 86400_000).toISOString().slice(0, 10);
   add(trip.id, trip.name, [`DTSTART;VALUE=DATE:${d(trip.start_date)}`, `DTEND;VALUE=DATE:${d(plus(trip.end_date))}`, "TRANSP:TRANSPARENT"]);
@@ -54,5 +60,5 @@ export function toIcs({ trip, activities, hotels, transports, alarm = 30 }: { tr
   // journeys keep the printed local times: floating, because the departure place may be in another zone
   const f = (x: string) => x.slice(0, 19).replace(/[-:]/g, "").padEnd(15, "0");
   for (const x of transports) if (x.status !== "cancelled" && x.depart_at) add(x.id, `${x.from_place} – ${x.to_place}`, [`DTSTART:${f(x.depart_at)}`, ...(x.arrive_at && x.arrive_at > x.depart_at ? [`DTEND:${f(x.arrive_at)}`] : [])], { description: [x.company, x.ref_no, x.reservation_no].filter(Boolean).join(" "), alarm: true });
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TatilPlanla//TR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${txt(trip.name)}`, ...ev.flat(), "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+  return ev;
 }

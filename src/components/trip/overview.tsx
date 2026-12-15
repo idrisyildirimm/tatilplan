@@ -50,7 +50,7 @@ export function TripHome({ home }: { home?: boolean }) {
             <div className="mt-6"><DayRibbon light start={trip.start_date} end={trip.end_date} zone={trip.timezone} info={info} covered={covered} /></div></div></Cover>
           {trip.cover_credit && <p className="mt-1.5 truncate px-2 text-[12px] text-muted">{trip.cover_credit}</p>}</section>
       )}
-      {phase === "past" && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-panel bg-primary p-5 text-primary-fg"><p className="font-display text-lg font-semibold">{t("Tatil bitti. Fotoğrafları ve yorumları toplama zamanı.", "The trip is over. Time to collect photos and reviews.")}</p><TripLink to="memories" className="inline-flex h-11 items-center rounded-control bg-primary-fg px-4 text-sm font-semibold text-primary">{t("Anıları aç", "Open memories")}</TripLink></div>}
+      {phase === "past" && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-panel bg-primary p-5 text-primary-fg"><p className="font-display text-lg font-semibold">{t("Tatil bitti. Fotoğrafları ekleyin, tatil hikâyeniz hazır.", "The trip is over. Add your photos; your trip story is ready.")}</p><TripLink to="memories" className="inline-flex h-11 items-center rounded-control bg-primary-fg px-4 text-sm font-semibold text-primary">{t("Hikâyeyi ve anıları aç", "Open the story and memories")}</TripLink></div>}
       {trip.description && phase !== "active" && <p className="mt-6 max-w-2xl whitespace-pre-wrap text-lg leading-relaxed">{trip.description}</p>}
       {phase !== "active" && <div className="mt-8"><PayBoard f={f} /></div>}
       <div className="mt-8 grid items-start gap-x-10 gap-y-10 lg:grid-cols-[1.35fr_1fr]">

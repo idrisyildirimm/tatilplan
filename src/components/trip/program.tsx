@@ -1,9 +1,10 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AlertTriangle, CalendarDays, Car, Copy, ExternalLink, GripVertical, List, MapPin, Pencil, Rows3, Trash2 } from "lucide-react";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { act, useTable } from "@/lib/data";
 import { days, findConflicts, fmt, fromMins, hm, mins, zonedNow } from "@/lib/dates";
@@ -27,7 +28,9 @@ import { mapsUrl } from "./link";
 const dur = (a: Activity) => { if (!a.start_time || !a.end_time) return null; const d = mins(a.end_time) - mins(a.start_time); return d > 0 ? d : d + 1440; };
 export function Program() {
   const { trip, people, travelerName, travelerAvatar, center } = useTrip(), { t, l, money } = useI18n(), { activities, who, loading } = useActivities(), hotels = useHotels().rows, today = zonedNow(trip.timezone).day;
-  const [view, setView] = useState<"list" | "timeline" | "calendar">("list"), [day, setDay] = useState<string>(today >= trip.start_date && today <= trip.end_date ? today : trip.start_date), [edit, setEdit] = useState<Partial<Activity> | null>(null), [drag, setDrag] = useState<Activity | null>(null);
+  const asked = useSearchParams().get("day"); // from the evening note: open on that day
+  const [view, setView] = useState<"list" | "timeline" | "calendar">("list"), [day, setDay] = useState<string>(asked && asked >= trip.start_date && asked <= trip.end_date ? asked : today >= trip.start_date && today <= trip.end_date ? today : trip.start_date), [edit, setEdit] = useState<Partial<Activity> | null>(null), [drag, setDrag] = useState<Activity | null>(null);
+  useEffect(() => { if (asked) setTimeout(() => document.getElementById(`day-${asked}`)?.scrollIntoView({ block: "start" }), 300); }, [asked]);
   const { data: weather } = useWeather(center, trip.start_date, trip.end_date);
   const all = [...new Set([...days(trip.start_date, trip.end_date), ...activities.map((a) => a.day)])].sort();
   const clash = useMemo(() => findConflicts(activities.map((a) => ({ ...a, travelers: who(a.id) }))), [activities, who]);

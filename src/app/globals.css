@@ -104,3 +104,6 @@ html:not(.dark) body::before { content: ""; position: fixed; inset: 0; z-index: 
   .print-break { break-inside: avoid; }
 }
 @layer base { .grid > * { min-width: 0; } }
+
+/* story progress bars */
+@keyframes grow { from { width: 0; } to { width: 100%; } }
