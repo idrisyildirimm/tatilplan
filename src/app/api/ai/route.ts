@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
   const keys = await getSecrets("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY");
   // OpenAI-compatible providers, free ones first; the next one is tried when one is out of quota or down.
   const chat = [
-    keys.GEMINI_API_KEY && { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: keys.GEMINI_API_KEY, model: await getSetting("gemini_model", "gemini-flash-latest") },
+    keys.GEMINI_API_KEY && { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: keys.GEMINI_API_KEY, model: await getSetting("gemini_model", "gemini-flash-latest"), backup: "gemini-flash-lite-latest" },
     keys.GROQ_API_KEY && { url: "https://api.groq.com/openai/v1/chat/completions", key: keys.GROQ_API_KEY, model: await getSetting("groq_model", "llama-3.3-70b-versatile") },
     keys.OPENAI_API_KEY && { url: "https://api.openai.com/v1/chat/completions", key: keys.OPENAI_API_KEY, model: await getSetting("openai_model", "gpt-4.1-mini") },
   ].filter(Boolean) as Provider[];
@@ -101,7 +101,9 @@ export async function POST(req: NextRequest) {
       text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     } else {
       let r: Awaited<ReturnType<typeof compatible>> = { error: fail("ai_not_configured", 503) };
-      for (const p of chat) { r = await compatible(p, [{ role: "system", content: SYSTEM }, ...history, { role: "user", content: ask }]); if (!("error" in r)) break; }
+      // a busy model gets one more try on the provider's lighter model, then the next provider
+      const tries = chat.flatMap((p) => (p.backup ? [p, { ...p, model: p.backup }] : [p]));
+      for (const p of tries) { r = await compatible(p, [{ role: "system", content: SYSTEM }, ...history, { role: "user", content: ask }]); if (!("error" in r)) break; }
       if ("error" in r) return r.error;
       text = r.text;
     }
@@ -122,7 +124,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-type Provider = { url: string; key: string; model: string };
+type Provider = { url: string; key: string; model: string; backup?: string };
 type Msg = { role: "system" | "user" | "assistant"; content: string };
 /** One OpenAI-compatible chat call (Gemini, Groq, OpenAI) with the same JSON reply shape. Errors come back as the app's own codes. */
 async function compatible(p: Provider, messages: Msg[], loose = false): Promise<{ text: string } | { error: NextResponse }> {
