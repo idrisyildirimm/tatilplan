@@ -16,8 +16,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data } = await db.auth.getUser();
-  if (!data.user && request.nextUrl.pathname.startsWith("/app")) {
+  // getClaims checks the token signature locally with the project's public key (ES256), so a page change does not wait for the auth server.
+  const { data } = await db.auth.getClaims();
+  if (!data?.claims && request.nextUrl.pathname.startsWith("/app")) {
     const url = new URL("/login", request.url);
     url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
     const redirect = NextResponse.redirect(url);

@@ -11,7 +11,7 @@ type Icon = React.ComponentType<{ className?: string }>;
 export interface DockItem { to: string; label: string; icon: Icon; on: boolean }
 export type DockLink = React.ComponentType<{ to: string; className?: string; children?: React.ReactNode; "aria-current"?: "page" }>;
 const H = 66, PAD = 16, REACH = 40, DEPTH = 34, BUBBLE = 44, TOP = 6;
-const AppLink: DockLink = ({ to, ...p }) => <Link href={to} {...p} />;
+const AppLink: DockLink = ({ to, ...p }) => <Link href={to} prefetch {...p} />;
 
 /** The bar outline, with a dip of `depth` centred on `x`. Corners give way when the dip reaches them. */
 export function dockPath(w: number, x: number, depth: number, reach: number) {

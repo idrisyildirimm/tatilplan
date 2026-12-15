@@ -21,6 +21,8 @@ const csp = [
 const nextConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined, // set by the Dockerfile; `next start` keeps working elsewhere
   poweredByHeader: false,
+  // App pages render on the client and fetch their own data, so a visited page's server payload can be reused when switching tabs.
+  experimental: { staleTimes: { dynamic: 300 } },
   devIndicators: false, // it would cover the mobile navigation
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
   async headers() {

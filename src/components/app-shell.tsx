@@ -49,7 +49,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       <header className="app-bar sticky top-0 z-30 border-b bg-bg/90 backdrop-blur-md">
         <div className="mx-auto flex h-15 max-w-6xl items-center gap-1 px-4 sm:gap-2">
           <Link href="/app" className="mr-auto md:mr-5"><Logo /></Link>
-          <nav aria-label={t("Ana menü", "Main menu")} className="hidden gap-1 md:flex">{nav.map((n) => <Link key={n.href} href={n.href} aria-current={n.on ? "page" : undefined} className={cn("rounded-control px-3.5 py-2 text-sm font-semibold text-muted hover:text-ink", n.on && "bg-raised text-ink")}>{n.label}</Link>)}</nav>
+          <nav aria-label={t("Ana menü", "Main menu")} className="hidden gap-1 md:flex">{nav.map((n) => <Link key={n.href} href={n.href} prefetch aria-current={n.on ? "page" : undefined} className={cn("rounded-control px-3.5 py-2 text-sm font-semibold text-muted hover:text-ink", n.on && "bg-raised text-ink")}>{n.label}</Link>)}</nav>
           <span className="hidden flex-1 md:block" />
           <Button asChild size="sm" className="mr-1 hidden md:inline-flex"><Link href="/app/trips/new"><Plus />{t("Yeni tatil", "New trip")}</Link></Button>
           <ThemeSwitch />{bell}
