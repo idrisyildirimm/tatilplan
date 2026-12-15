@@ -3,7 +3,7 @@ import { Banknote, Bed, Camera, FileDown, FolderLock, House, LayoutGrid, ListTod
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fmtRange, nights } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
 import { TripProvider, useTrip } from "@/lib/trip";
@@ -42,6 +42,8 @@ export function useSections() {
 }
 export function TripPage({ id }: { id: string }) {
   const { t } = useI18n();
+  // the map's code is large; fetch it while the phone is idle so the Map tab opens at once
+  useEffect(() => { const w = window as Window & { requestIdleCallback?: (f: () => void) => number }, go = () => void import("./map"); if (w.requestIdleCallback) w.requestIdleCallback(go); else setTimeout(go, 1500); }, []);
   return <TripProvider id={id} loading={<Loading />} missing={<Empty icon={Compass} title={t("Tatil bulunamadı", "Trip not found")} body={t("Silinmiş olabilir ya da bu grubun üyesi değilsin.", "It may have been deleted, or you are not in this group.")}><Button asChild><Link href="/app/trips">{t("Tatillerine dön", "Back to your trips")}</Link></Button></Empty>}><Frame /></TripProvider>;
 }
 function Frame() {

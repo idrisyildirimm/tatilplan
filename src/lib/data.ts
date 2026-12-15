@@ -72,7 +72,7 @@ export function useLive<T>(key: string | null, fetcher: () => Result<T>, tables:
     if (!k) return () => {};
     const e = ensure();
     e.subs.add(f); e.tables.forEach(watch);
-    if (Date.now() - e.at > 3000) void e.run();
+    if (!e.busy && Date.now() - e.at > 3000) void e.run(); // a fetch already in flight serves this subscriber too
     return () => { e.subs.delete(f); e.tables.forEach(unwatch); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [k, tableKey]);

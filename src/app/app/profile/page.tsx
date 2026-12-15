@@ -1,5 +1,5 @@
 "use client";
-import { BellRing, Camera, ChevronRight, Download, KeyRound, LogOut, Shield, Trash2 } from "lucide-react";
+import { Camera, ChevronRight, Download, KeyRound, LogOut, Shield, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -55,13 +55,15 @@ function Push({ on, save, uid }: { on: boolean; save: (v: boolean) => Promise<bo
     try {
       const r = await enablePush(uid);
       if (r === "unavailable") toast.info(t("Anlık bildirim bu kurulumda henüz açık değil.", "Push is not available in this installation yet."));
-      else if (r === "denied") toast.error(t("Tarayıcı bildirim izni vermedi. Site ayarlarından açabilirsin.", "The browser blocked notifications. Allow them in the site settings."));
+      else if (r === "denied") toast.error(t("Bildirim izni verilmedi. iPhone'da Ayarlar > Bildirimler > TATİLPLANLA bölümünden, bilgisayarda site ayarlarından açabilirsin.", "Permission was not given. On iPhone allow it in Settings > Notifications > TATİLPLANLA, on a computer in the site settings."));
       else { setHere(true); toast.success(t("Bu cihazda bildirimler açıldı", "Notifications are on for this device")); if (!on) await save(true); }
     } catch { toast.error(t("Bildirim servisine ulaşılamadı. Biraz sonra tekrar dene.", "Could not reach the push service. Try again shortly.")); }
     setBusy(false);
   }
   async function disable() { const s = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription(); if (s) { await act(sb().from("push_subscriptions").delete().eq("endpoint", s.endpoint)); await s.unsubscribe(); } setHere(false); }
-  return <><Toggle label={t("Anlık bildirim", "Push notifications")} hint={ok ? t("Açık olan bütün cihazlarına gönderilir.", "Sent to every device you turned on.") : t("Bu tarayıcı desteklemiyor. iPhone'da önce uygulamayı ana ekrana ekle.", "Not supported here. On iPhone, add the app to your home screen first.")} checked={on} onChange={(v) => void save(v)} />{ok && here !== null && <div className="pb-2"><Button size="sm" variant="outline" busy={busy} onClick={() => void (here ? disable() : enable())}><BellRing />{here ? t("Bu cihazda kapat", "Turn off on this device") : t("Bu cihazda aç", "Turn on for this device")}</Button></div>}</>;
+  // where push works, the switch is simply "notifications on this device": turning it on asks for permission and subscribes
+  if (!ok) return <Toggle label={t("Anlık bildirim", "Push notifications")} hint={t("Bu tarayıcı desteklemiyor. iPhone'da önce uygulamayı ana ekrana ekle, sonra buradan aç.", "Not supported here. On iPhone, add the app to your home screen first, then turn it on here.")} checked={on} onChange={(v) => void save(v)} />;
+  return <Toggle label={t("Anlık bildirim", "Push notifications")} hint={busy ? t("Açılıyor…", "Turning on…") : here ? t("Bu cihazda açık. Açtığın her cihaza gönderilir.", "On for this device. Sent to every device you turn on.") : t("Bu cihaza bildirim gelmesi için aç.", "Turn on to get notifications on this device.")} checked={!!here && on} disabled={busy || here === null} onChange={(v) => void (v ? enable() : disable())} />;
 }
 function Install() {
   const { t } = useI18n(), [ev, setEv] = useState<InstallEvent | null>(null), [ios, setIos] = useState(false);
