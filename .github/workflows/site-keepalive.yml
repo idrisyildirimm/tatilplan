@@ -1,0 +1,21 @@
+# Render's free plan stops the site after 15 minutes without visitors. This opens the health page every 5 minutes.
+# GitHub may start scheduled runs a few minutes late; an external monitor (for example UptimeRobot) is the reliable backup.
+name: Site keepalive
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  actions: write # to keep this schedule switched on, see the last step
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Open the site
+        run: curl -fsS --retry 4 --retry-delay 15 --max-time 90 https://tatilplanla.onrender.com/api/health
+      # GitHub turns off scheduled workflows after 60 days without repository activity. Enabling it again resets that.
+      - name: Keep the schedule on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/site-keepalive.yml/enable"
