@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
   const stay = (hotels.data as unknown as (P & { name: string })[] | null)?.find((h) => h.status === "booked" && h.lat !== null && h.lng !== null);
   const ref = stay ?? city, real = new Map<string, OsmPlace & { km: number }>();
   if (ref) {
-    const cats: [string, number][] = [["hotel", 5000], ["restaurant", 3000], ["cafe", 2000], ["attraction", 8000], ["museum", 8000], ["historic", 8000], ["beach", 15000], ["nature", 25000], ["nightlife", 4000]];
+    const cats: [string, number][] = [["hotel", 5000], ["restaurant", 3000], ["cafe", 2000], ["attraction", 8000], ["museum", 8000], ["beach", 15000]];
     const found = await Promise.all(cats.map(([c, r]) => findPlaces(c, city?.lat ?? ref.lat!, city?.lng ?? ref.lng!, r, locale).then((x) => x.slice(0, 12), () => [] as OsmPlace[])));
     for (const p of found.flat()) if (p.lat !== null && p.lng !== null && !real.has(p.source_id)) real.set(p.source_id, { ...p, km: Math.round(haversine({ lat: ref.lat!, lng: ref.lng! }, { lat: p.lat, lng: p.lng }) * 10) / 10 });
   }

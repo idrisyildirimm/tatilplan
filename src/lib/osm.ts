@@ -21,11 +21,45 @@ const file = (f: string) => `https://commons.wikimedia.org/wiki/Special:FilePath
 
 /** Public Overpass servers are often full or unreachable; the first one that answers wins. */
 const SERVERS = [process.env.OVERPASS_URL, "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter"].filter(Boolean) as string[];
+const down = new Map<string, number>(); // server -> time it failed; skipped for 10 minutes
 async function overpass(q: string): Promise<{ elements: El[] }> {
   for (const url of SERVERS) {
-    try { return await remote<{ elements: El[] }>(`${url}?data=${encodeURIComponent(q)}`, 86400, {}, 7000); } catch { /* try the next server */ }
+    if (Date.now() - (down.get(url) ?? 0) < 600_000) continue;
+    try { return await remote<{ elements: El[] }>(`${url}?data=${encodeURIComponent(q)}`, 86400, {}, 7000); } catch { down.set(url, Date.now()); }
   }
   throw new Error("source_unavailable");
+}
+
+/** Last resort: Nominatim's category search inside a box. Its policy allows one request a second, so calls queue. */
+const PHRASES: Record<string, string[]> = {
+  restaurant: ["restaurant"], cafe: ["cafe"], beach: ["beach"], nightlife: ["bar", "nightclub"], hotel: ["hotel", "guest house", "hostel"], transit: ["bus station", "train station", "ferry terminal"],
+  museum: ["museum"], historic: ["castle", "ruins", "monument"], shopping: ["mall", "marketplace"], nature: ["park", "nature reserve"],
+  attraction: ["attraction", "viewpoint"], entertainment: ["cinema", "theatre", "theme park"], airport: ["airport"],
+};
+let queue: Promise<unknown> = Promise.resolve();
+const slot = () => { const next = queue.then(() => new Promise((r) => setTimeout(r, 1100))); queue = next; return next; };
+async function nominatim(cat: string, lat: number, lng: number, radius: number): Promise<{ elements: El[] }> {
+  type N = { osm_type: string; osm_id: number; lat: string; lon: string; name?: string; address?: Record<string, string>; extratags?: Record<string, string> | null };
+  const dLat = radius / 111_320, dLng = radius / (111_320 * Math.cos((lat * Math.PI) / 180)), box = [lng - dLng, lat + dLat, lng + dLng, lat - dLat].map((x) => x.toFixed(4)).join(",");
+  const out: El[] = [], seen = new Set<string>();
+  let ok = false;
+  for (const phrase of PHRASES[cat] ?? []) {
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(phrase)}&format=jsonv2&viewbox=${box}&bounded=1&limit=40&extratags=1&addressdetails=1`;
+    await slot();
+    const list = await remote<N[]>(url, 86400, {}, 8000).catch(() => null);
+    if (!list) continue;
+    ok = true;
+    for (const n of list) {
+      const key = `${n.osm_type}/${n.osm_id}`;
+      if (!n.name || seen.has(key)) continue;
+      seen.add(key);
+      const a = n.address ?? {}, tags: Record<string, string> = { ...(n.extratags ?? {}), name: n.name };
+      if (a.road) tags["addr:street"] = a.road; if (a.house_number) tags["addr:housenumber"] = a.house_number; const city = a.city ?? a.town ?? a.village; if (city) tags["addr:city"] = city;
+      out.push({ type: n.osm_type, id: n.osm_id, lat: Number(n.lat), lon: Number(n.lon), tags });
+    }
+  }
+  if (!ok) throw new Error("source_unavailable");
+  return { elements: out };
 }
 /** Fallback: Photon finds the objects, the OpenStreetMap API adds their tags (hours, phone, website). */
 async function nearby(cat: string, lat: number, lng: number, radius: number): Promise<{ elements: El[] }> {
@@ -59,7 +93,7 @@ export interface OsmPlace { source: "osm"; source_id: string; source_url: string
 /** Named OpenStreetMap objects of one category around a point, best documented first. Throws `source_unavailable`. */
 export async function findPlaces(cat: string, lat: number, lng: number, radius: number, l: "tr" | "en"): Promise<OsmPlace[]> {
   const q = `[out:json][timeout:20];(${F[cat].map((f) => `nwr${f}["name"](around:${radius},${lat.toFixed(3)},${lng.toFixed(3)});`).join("")});out center tags 300;`;
-  const r = await overpass(q).catch(() => nearby(cat, lat, lng, radius));
+  const r = await overpass(q).catch(() => nearby(cat, lat, lng, radius)).catch(() => nominatim(cat, lat, lng, radius));
   const score = (t: Record<string, string>) => (t.wikidata ? 4 : 0) + (t.website || t["contact:website"] ? 2 : 0) + (t.opening_hours ? 1 : 0) + (t.phone || t["contact:phone"] ? 1 : 0);
   const els = r.elements.filter((e) => e.tags?.name).sort((a, b) => score(b.tags!) - score(a.tags!)).slice(0, 60);
   const photos = await wikidataPhotos(els.flatMap((e) => (e.tags!.wikidata && !e.tags!.wikimedia_commons?.startsWith("File:") ? [e.tags!.wikidata] : [])));
