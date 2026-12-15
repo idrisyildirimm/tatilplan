@@ -76,8 +76,14 @@ export async function POST(req: NextRequest) {
     real_places: [...real.values()].map((p) => ({ source_id: p.source_id, name: p.name, category: p.category, km: p.km, address: p.address, opening_hours: p.opening_hours, detail: p.detail })),
     programme: acts.data, hotels: hotels.data, transport: trans.data, tasks: tasks.data, budget_by_category: budgets.data, saved_places: places.data,
   };
-  const keys = await getSecrets("ANTHROPIC_API_KEY", "OPENAI_API_KEY");
-  if (!keys.ANTHROPIC_API_KEY && !keys.OPENAI_API_KEY) return fail("ai_not_configured", 503);
+  const keys = await getSecrets("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY");
+  // OpenAI-compatible providers, free ones first; the next one is tried when one is out of quota or down.
+  const chat = [
+    keys.GEMINI_API_KEY && { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: keys.GEMINI_API_KEY, model: await getSetting("gemini_model", "gemini-flash-latest") },
+    keys.GROQ_API_KEY && { url: "https://api.groq.com/openai/v1/chat/completions", key: keys.GROQ_API_KEY, model: await getSetting("groq_model", "llama-3.3-70b-versatile") },
+    keys.OPENAI_API_KEY && { url: "https://api.openai.com/v1/chat/completions", key: keys.OPENAI_API_KEY, model: await getSetting("openai_model", "gpt-4.1-mini") },
+  ].filter(Boolean) as Provider[];
+  if (!keys.ANTHROPIC_API_KEY && !chat.length) return fail("ai_not_configured", 503);
   const history = (past.data ?? []).reverse().filter((h) => h.reply).flatMap((h) => [{ role: "user" as const, content: h.prompt as string }, { role: "assistant" as const, content: h.reply as string }]);
   const ask = `<trip_data>${JSON.stringify(context)}</trip_data>\nLanguage: ${locale === "tr" ? "Turkish" : "English"}\n\n${prompt}`;
   try {
@@ -94,7 +100,8 @@ export async function POST(req: NextRequest) {
       if (res.stop_reason === "max_tokens") return fail("ai_failed", 502);
       text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     } else {
-      const r = await openai(keys.OPENAI_API_KEY!, await getSetting("openai_model", "gpt-4.1-mini"), [{ role: "system", content: SYSTEM }, ...history, { role: "user", content: ask }]);
+      let r: Awaited<ReturnType<typeof compatible>> = { error: fail("ai_not_configured", 503) };
+      for (const p of chat) { r = await compatible(p, [{ role: "system", content: SYSTEM }, ...history, { role: "user", content: ask }]); if (!("error" in r)) break; }
       if ("error" in r) return r.error;
       text = r.text;
     }
@@ -115,23 +122,34 @@ export async function POST(req: NextRequest) {
   }
 }
 
-/** OpenAI Chat Completions with the same JSON reply shape. Errors come back as the app's own codes. */
-async function openai(key: string, model: string, messages: { role: "system" | "user" | "assistant"; content: string }[]): Promise<{ text: string } | { error: NextResponse }> {
-  const r = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST", signal: AbortSignal.timeout(110_000), headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages, response_format: { type: "json_schema", json_schema: { name: "trip_reply", schema: z.toJSONSchema(Reply), strict: false } } }),
-  });
-  const j = (await r.json().catch(() => ({}))) as { error?: { code?: string; type?: string }; choices?: { finish_reason: string; message: { content: string | null; refusal?: string | null } }[] };
+type Provider = { url: string; key: string; model: string };
+type Msg = { role: "system" | "user" | "assistant"; content: string };
+/** One OpenAI-compatible chat call (Gemini, Groq, OpenAI) with the same JSON reply shape. Errors come back as the app's own codes. */
+async function compatible(p: Provider, messages: Msg[], loose = false): Promise<{ text: string } | { error: NextResponse }> {
+  const schema = z.toJSONSchema(Reply);
+  // Some models reject json_schema; then plain JSON mode with the schema in the prompt, still validated below by zod.
+  const body = loose
+    ? { model: p.model, messages: [{ ...messages[0], content: `${messages[0].content}\n\nAnswer with one JSON object that matches this JSON Schema:\n${JSON.stringify(schema)}` }, ...messages.slice(1)], response_format: { type: "json_object" } }
+    : { model: p.model, messages, response_format: { type: "json_schema", json_schema: { name: "trip_reply", schema, strict: false } } };
+  const host = new URL(p.url).host;
+  let r: Response;
+  try { r = await fetch(p.url, { method: "POST", signal: AbortSignal.timeout(100_000), headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch (e) { console.error("[ai]", host, (e as Error).message); return { error: fail("ai_failed", 502) }; }
+  const j = (await r.json().catch(() => ({}))) as { error?: { code?: string | number; type?: string; status?: string; message?: string } } & { choices?: { finish_reason: string; message: { content: string | null; refusal?: string | null } }[] } | { error?: { code?: string | number; type?: string; status?: string; message?: string } }[];
+  const err = Array.isArray(j) ? j[0]?.error : j.error;
   if (!r.ok) {
-    const code = j.error?.code ?? j.error?.type ?? String(r.status);
-    console.error("[ai] openai", r.status, code);
-    if (r.status === 401 || code === "invalid_api_key") return { error: fail("ai_not_configured", 503) };
-    if (/quota|credit|billing/.test(code)) return { error: fail("ai_no_credit", 402) };
-    if (r.status === 429) return { error: fail("ai_limit", 429) };
+    const code = String(err?.code ?? err?.type ?? err?.status ?? r.status), text = `${code} ${err?.status ?? ""} ${err?.message ?? ""}`;
+    console.error("[ai]", host, r.status, code);
+    if (r.status === 400 && !loose && /response_format|json_schema|schema/i.test(text)) return compatible(p, messages, true);
+    if (r.status === 401 || r.status === 403 || /invalid_api_key|API_KEY_INVALID/.test(text)) return { error: fail("ai_not_configured", 503) };
+    if (/insufficient_quota|credit|billing/i.test(text)) return { error: fail("ai_no_credit", 402) };
+    if (r.status === 429 || /RESOURCE_EXHAUSTED|rate_limit/i.test(text)) return { error: fail("ai_limit", 429) };
     return { error: fail("ai_failed", 502) };
   }
-  const c = j.choices?.[0];
+  const c = Array.isArray(j) ? undefined : j.choices?.[0];
   if (c?.message.refusal) return { error: fail("ai_refused", 422) };
   if (!c?.message.content || c.finish_reason === "length") return { error: fail("ai_failed", 502) };
-  return { text: c.message.content };
+  const text = c.message.content.replace(/^```(?:json)?\s*|\s*```$/g, "");
+  if (!loose && !Reply.safeParse((() => { try { return JSON.parse(text); } catch { return null; } })()).success) return compatible(p, messages, true);
+  return { text };
 }

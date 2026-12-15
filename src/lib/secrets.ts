@@ -1,7 +1,7 @@
 import "server-only";
 import { adminClient } from "./supabase/server";
 
-export const SECRET_KEYS = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID"] as const;
+export const SECRET_KEYS = ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID"] as const;
 export type SecretKey = (typeof SECRET_KEYS)[number];
 
 /** Environment variables win; otherwise the value saved in Admin > API settings (service-role-only table). */
