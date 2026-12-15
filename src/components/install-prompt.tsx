@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { BellRing, CloudOff, Plus, SquarePlus, Zap, X } from "lucide-react";
+import { BellRing, CloudOff, Ellipsis, Plus, SquarePlus, Zap, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -53,7 +53,7 @@ export function InstallPrompt() {
     { icon: BellRing, c: "#b81d65", text: t("Yeni plan ve ödeme bildirimleri telefonuna gelir", "Plan and payment alerts reach your phone") },
   ];
   const iosSteps = [
-    { n: 1, body: <>{t("Tarayıcının alt çubuğundaki", "Tap the")} <ShareGlyph /> <b>{t("Paylaş", "Share")}</b> {t("simgesine dokun. Görmüyorsan önce ··· menüsünü aç.", "button in the toolbar. If it is hidden, open the ··· menu first.")}</> },
+    { n: 1, body: <>{t("Tarayıcının alt çubuğundaki", "Tap the")} <ShareGlyph /> <b>{t("Paylaş", "Share")}</b> {t("simgesine dokun. Görmüyorsan önce", "button in the toolbar. If it is hidden, open the")} <Ellipsis aria-label={t("üç nokta", "three dots")} className="inline size-4 align-[-3px]" /> {t("menüsünü aç.", "menu first.")}</> },
     { n: 2, body: <>{t("Listeyi kaydırıp", "Scroll and choose")} <SquarePlus aria-hidden className="inline size-4 align-[-3px]" /> <b>{t("Ana Ekrana Ekle", "Add to Home Screen")}</b>{t("'yi seç.", ".")}</> },
     { n: 3, body: <>{t("Sağ üstteki", "Tap")} <b>{t("Ekle", "Add")}</b> {t("düğmesine dokun.", "in the top corner.")}</> },
   ];
