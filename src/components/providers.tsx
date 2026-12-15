@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { useEffect } from "react";
 import { Toaster } from "sonner";
 import { I18nProvider, type Locale } from "@/lib/i18n";
+import "@/lib/install";
 import { ConfirmProvider } from "./ui/dialog";
 
 export function Providers({ locale, children }: { locale: Locale; children: React.ReactNode }) {
