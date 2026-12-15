@@ -1,5 +1,7 @@
 import "server-only";
-const UA = "TatilPlanla/1.0 (group trip planner)";
+import { siteOrigin } from "./origin";
+// Wikimedia and OpenStreetMap ask for a User-Agent that says how to reach the operator; anonymous ones are rate limited much sooner.
+const UA = `TatilPlanla/1.0 (${siteOrigin()}; group trip planner)`;
 /** Fetch JSON from a public data source with a timeout and shared caching. Throws `source_unavailable`. */
 export async function remote<T>(url: string, revalidate: number, init: RequestInit = {}, timeout = 12000): Promise<T> {
   try {

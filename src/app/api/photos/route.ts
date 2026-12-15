@@ -22,8 +22,8 @@ function photos(a: Answer): Photo[] {
 
 /** Commons full-text search. It sometimes answers "too busy" with HTTP 200, so it is never cached and is tried again a little later. */
 async function search(q: string) {
-  for (let n = 0; n < 3; n++) {
-    if (n) await new Promise((ok) => setTimeout(ok, 600 * n));
+  for (let n = 0; n < 2; n++) {
+    if (n) await new Promise((ok) => setTimeout(ok, 900));
     const a = await remote<Answer>(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap fileres:>1600`)}&${INFO}`, 0, { cache: "no-store" });
     if (!a.error) return photos(a);
     console.warn("[photos]", a.error.code);
