@@ -10,6 +10,7 @@ import { sb } from "@/lib/supabase/client";
 import { useTrip } from "@/lib/trip";
 import { usePlaces } from "@/lib/trip-data";
 import type { Activity, Favorite, Place } from "@/lib/types";
+import { tint } from "@/lib/tints";
 import { cn, safeUrl } from "@/lib/utils";
 import { EntityForm } from "../entity-form";
 import { Button } from "../ui/button";
@@ -39,7 +40,7 @@ export function Places() {
 const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) => <button type="button" aria-pressed={on} onClick={onClick} className={cn("flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium", on ? "border-primary bg-primary text-primary-fg" : "bg-surface hover:bg-raised")}>{children}</button>;
 function Photo({ p }: { p: Pick<Place, "photo_url" | "photo_credit" | "category" | "name"> }) {
   const C = PLACE_CATS[p.category] ?? PLACE_CATS.other, [bad, setBad] = useState(false);
-  return p.photo_url && !bad ? <figure className="relative"><img src={p.photo_url} alt={p.name} loading="lazy" onError={() => setBad(true)} className="aspect-[16/9] w-full object-cover" />{p.photo_credit && <figcaption className="absolute bottom-0 right-0 max-w-full truncate rounded-tl-lg bg-black/60 px-2 py-0.5 text-[11px] text-white">{p.photo_credit}</figcaption>}</figure> : <div className="grid h-16 place-items-center bg-raised text-primary"><C.icon className="size-6" /></div>;
+  return p.photo_url && !bad ? <figure className="relative"><img src={p.photo_url} alt={p.name} loading="lazy" onError={() => setBad(true)} className="aspect-[16/9] w-full object-cover" />{p.photo_credit && <figcaption className="absolute bottom-0 right-0 max-w-full truncate rounded-tl-lg bg-black/60 px-2 py-0.5 text-[11px] text-white">{p.photo_credit}</figcaption>}</figure> : <div aria-hidden className="relative grid h-28 place-items-center overflow-hidden text-white" style={tint(p.category)}><div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgb(255_255_255/.09)_0_10px,transparent_10px_22px)]" /><C.icon className="absolute -bottom-4 -right-3 size-28 opacity-20" /><span className="sticker relative size-12 bg-white/20 backdrop-blur-sm"><C.icon className="size-6" /></span></div>;
 }
 function Facts({ p }: { p: Pick<Place, "address" | "opening_hours" | "price_range" | "phone" | "lat" | "lng" | "name"> & { rating?: number | null } }) {
   return <div className="mt-2 grid gap-1 text-sm text-muted">{p.address && <span className="flex gap-1.5"><MapPin className="mt-0.5 size-3.5 shrink-0" />{p.address}</span>}{p.opening_hours && <span className="flex gap-1.5"><Clock className="mt-0.5 size-3.5 shrink-0" /><span className="line-clamp-2">{p.opening_hours}</span></span>}{p.phone && <a className="flex gap-1.5 hover:text-primary" href={`tel:${p.phone.split(";")[0].replace(/[^+\d]/g, "")}`}><Phone className="mt-0.5 size-3.5 shrink-0" />{p.phone}</a>}{(p.price_range || p.rating) && <span className="flex gap-3">{p.rating ? <span className="flex items-center gap-1 font-semibold text-ink"><Star className="size-3.5 fill-sun text-sun" />{Number(p.rating).toFixed(1)}</span> : null}{p.price_range}</span>}</div>;

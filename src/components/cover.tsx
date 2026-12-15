@@ -1,6 +1,6 @@
 "use client";
 import { ImageIcon, Loader2, Upload } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { api, explain } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
@@ -21,6 +21,21 @@ export function Cover({ src, className, children, alt = "" }: { src?: string | n
         : <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-linear-gradient(180deg,#1d4e9e_0_14px,#2a63bd_14px_17px)]" />}
       {children}
     </div>
+  );
+}
+/** A passport stamp pressed onto a trip photo: the city round the rim, a short line in the middle. */
+export function Stamp({ ring, top, big, className }: { ring: string; top: string; big: string; className?: string }) {
+  const id = useId();
+  const text = `${ring.toLocaleUpperCase("tr")} • TATİLPLANLA • `.repeat(3).slice(0, 64);
+  return (
+    <svg viewBox="0 0 120 120" aria-hidden className={cn("stamp size-24 text-white sm:size-28", className)}>
+      <defs><path id={id} d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" /></defs>
+      <circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" strokeWidth="2.5" opacity=".9" />
+      <circle cx="60" cy="60" r="36" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" opacity=".75" />
+      <text fontSize="9.5" fontWeight="700" letterSpacing="1.6" fill="currentColor" opacity=".92"><textPath href={`#${id}`} textLength="286">{text}</textPath></text>
+      <text x="60" y="52" textAnchor="middle" fontSize="9" fontWeight="700" letterSpacing="1.2" fill="currentColor" opacity=".85">{top.toLocaleUpperCase("tr")}</text>
+      <text x="60" y="76" textAnchor="middle" fontSize="24" fontWeight="800" fill="currentColor" style={{ fontFamily: "var(--font-disp)" }}>{big}</text>
+    </svg>
   );
 }
 interface Photo { url: string; page: string; title: string; credit: string }

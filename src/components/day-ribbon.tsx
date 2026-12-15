@@ -19,7 +19,7 @@ export function DayRibbon({ start, end, zone, info, value, onSelect, covered, li
         const C = onSelect ? "button" : "div";
         return (
           <C key={d} data-day={d} {...(onSelect ? { type: "button" as const, onClick: () => onSelect(d), "aria-pressed": on } : {})}
-            className={cn("relative flex min-w-14 flex-1 flex-col items-center rounded-2xl px-2 pb-3 pt-2 transition-colors", light ? "bg-white/15 text-white backdrop-blur-md" : "border bg-surface", past && !light && "bg-raised", d === today && (light ? "bg-white text-[#12213a]" : "border-accent"), on && "border-primary bg-primary text-primary-fg opacity-100")}>
+            className={cn("relative flex min-w-14 flex-1 flex-col items-center rounded-2xl px-2 pb-3 pt-2 transition-[background-color,transform,box-shadow]", light ? "bg-white/15 text-white backdrop-blur-md" : "border bg-surface", past && !light && "bg-raised", d === today && (light ? "bg-white text-[#12213a]" : "border-accent"), on && "-translate-y-0.5 border-transparent bg-primary bg-linear-to-b from-primary to-[#0b6b86] text-primary-fg opacity-100 shadow-[0_10px_22px_-10px_var(--primary)] dark:to-[#8fe3d6]")}>
             <span className="text-[12px] opacity-90">{fmt(d, "EEE", l)}</span>
             <span className="num font-display text-xl font-bold leading-tight">{fmt(d, "d", l)}</span>
             {(i === 0 || d.endsWith("-01")) && <span className="text-[11px] opacity-85">{fmt(d, "MMM", l)}</span>}

@@ -6,7 +6,8 @@
 
 /* Whitewashed wall, shutter blue, bougainvillea. */
 :root {
-  --bg: #f3f6fa; --surface: #ffffff; --raised: #e9eff6; --ink: #12213a; --muted: #52617a; --line: #d6dfe9;
+  --bg: #eef4fb; --surface: #ffffff; --raised: #e8f0f8; --ink: #0f1d36; --muted: #4f5f78; --line: #d3deea;
+  --lagoon: #0e8f9a; --coral: #e8573f; --glow: rgb(29 78 158 / 0.16);
   --primary: #1d4e9e; --primary-fg: #ffffff; --accent: #b81d65; --accent-fg: #ffffff; --sun: #f0b429;
   --good: #116142; --warn: #9a4d08; --bad: #b52f26; --ring: #1d4e9e;
   color-scheme: light;
@@ -16,28 +17,56 @@
   --bg: #091a2c; --surface: #0f2539; --raised: #17344b; --ink: #eaf3f8; --muted: #9fb8c9; --line: #23455d;
   --primary: #5fd0d6; --primary-fg: #04242b; --accent: #f57bb0; --accent-fg: #2b0718; --sun: #f7c451;
   --good: #66d6a2; --warn: #f4b066; --bad: #ff8f85; --ring: #5fd0d6;
+  --lagoon: #5fd0d6; --coral: #ff8a6b; --glow: rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised); --color-ink: var(--ink); --color-muted: var(--muted); --color-line: var(--line);
   --color-primary: var(--primary); --color-primary-fg: var(--primary-fg); --color-accent: var(--accent); --color-accent-fg: var(--accent-fg); --color-sun: var(--sun);
+  --color-lagoon: var(--lagoon); --color-coral: var(--coral);
   --color-good: var(--good); --color-warn: var(--warn); --color-bad: var(--bad);
   --font-sans: var(--font-body), system-ui, sans-serif; --font-display: var(--font-disp), var(--font-body), sans-serif;
-  --radius-control: 0.625rem; --radius-panel: 1.125rem; --radius-photo: 1.75rem;
+  --radius-control: 0.75rem; --radius-panel: 1.375rem; --radius-photo: 2rem;
 }
 @layer base {
   * { border-color: var(--line); }
   html { background: var(--bg); scroll-padding-top: 5rem; -webkit-tap-highlight-color: transparent; }
+  @media (width < 64rem) { html { scroll-padding-bottom: 7.5rem; } } /* keep focused or scrolled-to controls above the dock */
   body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; font-feature-settings: "ss01"; }
   h1, h2, h3 { font-family: var(--font-display); line-height: 1.12; letter-spacing: -0.015em; text-wrap: balance; }
-  h1 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem); font-weight: 700; }
-  h2 { font-size: 1.375rem; font-weight: 650; }
+  h1 { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3rem); font-weight: 800; letter-spacing: -0.03em; }
+  h2 { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.022em; }
   h3 { font-size: 1.0625rem; font-weight: 650; }
   :focus-visible { outline: 2.5px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
   button, a, [role="button"], select, summary { cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: not-allowed; }
   input[type="date"], input[type="time"], input[type="datetime-local"] { min-height: 2.75rem; }
 }
+/* Light theme backdrop: morning over the Aegean. Sun glow top right, lagoon light bottom left, bougainvillea haze, fine paper grain. */
+html:not(.dark) body { background: transparent; }
+html:not(.dark) body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .13 0 0 0 0 .23 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(70% 45% at 100% 0%, rgb(255 200 87 / 0.32), transparent 62%),
+    radial-gradient(60% 40% at 0% 100%, rgb(14 143 154 / 0.18), transparent 64%),
+    radial-gradient(50% 35% at 12% 6%, rgb(184 29 101 / 0.08), transparent 60%),
+    linear-gradient(180deg, #f4f8fd 0%, #eaf2fa 55%, #e3eff7 100%);
+}
+/* Panels float a little: a hairline highlight on top and a soft sea-blue shadow under. */
+.rounded-panel.bg-surface, .rounded-photo.bg-surface { box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 2px rgb(15 29 54 / 0.05), 0 12px 32px -14px var(--glow); }
+.dark .rounded-panel.bg-surface { background: color-mix(in oklab, var(--surface) 82%, transparent); backdrop-filter: blur(14px); box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 16px 40px -18px var(--glow); }
+/* Pages fade in once. */
+/* Opacity only: a transform here would become the containing block of the fixed dock inside the page and move it. */
+@keyframes rise { from { opacity: 0; } }
+.page-in > * { animation: rise 0.45s ease-out backwards; }
+/* Light sweeping once across a photo hero. */
+@keyframes sheen { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+.sheen::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent); animation: sheen 1.6s 0.35s ease-out both; }
+/* Passport stamp on the hero, pressed once. */
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.6) rotate(-4deg); } 60% { opacity: 1; transform: scale(0.94) rotate(-14deg); } 100% { opacity: 1; transform: scale(1) rotate(-12deg); } }
+.stamp { animation: stamp 0.7s 0.5s cubic-bezier(.3,1.4,.5,1) both; }
+/* Icon stickers for quick actions. */
+.sticker { display: grid; place-items: center; border-radius: 9999px; color: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / 0.45) inset, 0 6px 14px -6px var(--c, #1d4e9e); }
 /* Dark theme backdrop, fixed behind everything: sunset glow at the top, a few stars, lagoon light and slow waves at the bottom. */
 .dark body { background: transparent; }
 .dark body::before, .dark body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }

@@ -13,7 +13,7 @@ import { useActivities, useHotels, useReadiness } from "@/lib/trip-data";
 import type { Announcement, Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Countdown } from "../countdown";
-import { Cover } from "../cover";
+import { Cover, Stamp } from "../cover";
 import { DayRibbon } from "../day-ribbon";
 import { PollCard, pollOpen, usePolls } from "../polls";
 import { Button } from "../ui/button";
@@ -44,8 +44,8 @@ export function TripHome({ home }: { home?: boolean }) {
   return (
     <>
       {phase === "active" ? <TripMode f={f} /> : (
-        <section aria-label={trip.name}><Cover src={trip.cover_url} className="flex min-h-[27rem] flex-col justify-end rounded-photo text-white sm:min-h-[32rem]"><div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-[#0b1629]/95 via-[#0b1629]/65 to-[#0b1629]/20" />
-          <div className="p-5 sm:p-8"><div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5"><div className="min-w-0"><h1 className="text-4xl sm:text-6xl">{home ? <Link href={`/app/trips/${trip.id}`}>{trip.name}</Link> : trip.name}</h1><p className="mt-2 text-lg opacity-95">{chosen.length > 0 && <>{chosen.map((c) => c.city).join(", ")}<br /></>}{fmtRange(trip.start_date, trip.end_date, l)}, {t(`${nights(trip.start_date, trip.end_date) + 1} gün ${nights(trip.start_date, trip.end_date)} gece`, `${nights(trip.start_date, trip.end_date) + 1} days, ${nights(trip.start_date, trip.end_date)} nights`)}</p><div className="mt-3 flex items-center gap-3 text-sm"><People people={people.map((p) => ({ name: p.name, src: travelerAvatar(p.id) }))} max={6} /><span>{t(`${people.length} kişi`, `${people.length} people`)}{group && `, ${group.name}`}</span></div></div>
+        <section aria-label={trip.name}><Cover src={trip.cover_url} className="sheen flex min-h-[27rem] flex-col justify-end rounded-photo text-white shadow-[0_24px_50px_-24px_rgb(11_22_41/.6)] sm:min-h-[32rem]"><Stamp ring={chosen[0]?.city ?? trip.name} top={fmt(trip.start_date, "MMM yyyy", l)} big={t(`${nights(trip.start_date, trip.end_date)} gece`, `${nights(trip.start_date, trip.end_date)} nts`)} className="absolute right-3 top-3 z-[2] size-20 opacity-90 sm:right-8 sm:top-8 sm:size-28" /><div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-[#0b1629]/95 via-[#0b1629]/65 to-[#0b1629]/20" />
+          <div className="p-5 sm:p-8"><div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5"><div className="min-w-0"><h1 className="text-4xl max-sm:pr-20 sm:text-6xl">{home ? <Link href={`/app/trips/${trip.id}`}>{trip.name}</Link> : trip.name}</h1><p className="mt-2 text-lg opacity-95">{chosen.length > 0 && <>{chosen.map((c) => c.city).join(", ")}<br /></>}{fmtRange(trip.start_date, trip.end_date, l)}, {t(`${nights(trip.start_date, trip.end_date) + 1} gün ${nights(trip.start_date, trip.end_date)} gece`, `${nights(trip.start_date, trip.end_date) + 1} days, ${nights(trip.start_date, trip.end_date)} nights`)}</p><div className="mt-3 flex items-center gap-3 text-sm"><People people={people.map((p) => ({ name: p.name, src: travelerAvatar(p.id) }))} max={6} /><span>{t(`${people.length} kişi`, `${people.length} people`)}{group && `, ${group.name}`}</span></div></div>
             {phase === "upcoming" ? <Countdown day={trip.start_date} zone={trip.timezone} /> : <Badge className="bg-white/20 px-4 py-1.5 text-base text-white">{phase === "past" ? t("Tamamlandı", "Finished") : t("İptal edildi", "Cancelled")}</Badge>}</div>
             <div className="mt-6"><DayRibbon light start={trip.start_date} end={trip.end_date} zone={trip.timezone} info={info} covered={covered} /></div></div></Cover>
           {trip.cover_credit && <p className="mt-1.5 truncate px-2 text-[12px] text-muted">{trip.cover_credit}</p>}</section>

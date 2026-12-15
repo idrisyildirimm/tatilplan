@@ -39,7 +39,7 @@ export function Dock({ label, items, link: L = AppLink, hub, className }: { labe
         <nav aria-label={label} className="relative min-w-0 flex-1 [--dock-on:#ffffff] [--dock:#12213a] dark:[--dock-on:#04242b] dark:[--dock:#17344b]">
           <div ref={bar} className="relative h-[66px]">
             {w > 0 ? <svg aria-hidden width={w} height={H} className="absolute inset-0 overflow-visible drop-shadow-[0_8px_16px_rgb(10_22_41/0.32)]"><motion.path d={path} fill="var(--dock)" /></svg> : <div className="absolute inset-0 rounded-[26px] bg-[#12213a] dark:bg-[#17344b]" />}
-            <motion.i aria-hidden style={{ x: left, scaleX: sx, scaleY: sy, top: TOP - BUBBLE / 2, width: BUBBLE, height: BUBBLE }} className="absolute left-0 rounded-full bg-[#2f6bd0] shadow-[0_6px_14px_rgb(29_78_158/0.45)] dark:bg-primary" />
+            <motion.i aria-hidden style={{ x: left, scaleX: sx, scaleY: sy, top: TOP - BUBBLE / 2, width: BUBBLE, height: BUBBLE }} className="absolute left-0 rounded-full bg-[#2f6bd0] bg-linear-to-br from-[#3a78e0] to-[#0e8f9a] shadow-[0_1px_0_rgb(255_255_255/.35)_inset,0_8px_18px_rgb(14_143_154/0.45)] dark:from-primary dark:to-[#8fe3d6]" />
             <ul className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, paddingInline: PAD }}>{items.map((i) => (
               <li key={i.to}><L to={i.to} aria-current={i.on ? "page" : undefined} className={cn("relative flex h-full flex-col items-center justify-end rounded-2xl pb-2 text-[11.5px] font-medium text-[#c3d0e6] outline-offset-0 focus-visible:outline-white", i.on && "font-semibold text-white")}>
                 <motion.span aria-hidden initial={false} animate={{ y: i.on ? TOP - 24 : 0, color: i.on ? "var(--dock-on)" : "#c3d0e6" }} transition={{ type: "spring", stiffness: 420, damping: i.on ? 22 : 32 }} className="absolute top-[13px]"><i.icon className="size-[22px]" /></motion.span>
@@ -63,7 +63,7 @@ export function BloomMenu({ actions }: { actions: [BloomAction, BloomAction, Blo
   const { t } = useI18n(), [open, setOpen] = useState(false);
   return (
     <D.Root open={open} onOpenChange={setOpen}>
-      <D.Trigger aria-label={t("Yeni ekle", "Add new")} className={cn(hubClass, "bg-accent text-accent-fg")}><motion.span initial={false} animate={{ rotate: open ? 135 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}><Plus className="size-7" /></motion.span></D.Trigger>
+      <D.Trigger aria-label={t("Yeni ekle", "Add new")} className={cn(hubClass, "bg-accent bg-linear-to-br from-accent to-[#e8573f] text-accent-fg shadow-[0_1px_0_rgb(255_255_255/.3)_inset,0_10px_24px_-6px_var(--accent)]")}><motion.span initial={false} animate={{ rotate: open ? 135 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}><Plus className="size-7" /></motion.span></D.Trigger>
       <AnimatePresence>{open && (
         <D.Portal forceMount>
           <D.Overlay asChild forceMount><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="fixed inset-0 z-40 bg-[#0b1629]/75 backdrop-blur-md" /></D.Overlay>

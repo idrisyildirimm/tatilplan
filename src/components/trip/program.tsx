@@ -14,6 +14,7 @@ import { sb } from "@/lib/supabase/client";
 import { useTrip } from "@/lib/trip";
 import { useActivities, useHotels } from "@/lib/trip-data";
 import type { Activity, ActivityNote } from "@/lib/types";
+import { tint } from "@/lib/tints";
 import { cn, safeUrl } from "@/lib/utils";
 import { DayRibbon } from "../day-ribbon";
 import { Button } from "../ui/button";
@@ -96,7 +97,7 @@ export function ActivityRow({ a, who, clash, onEdit, handle }: RowProps & { hand
     <div className="grid grid-cols-[2.9rem_1fr] gap-3 sm:grid-cols-[3.6rem_1fr] sm:gap-4">
       <p className="num relative pt-4 text-right text-sm font-semibold">{hm(a.start_time) || <span className="font-normal text-muted">{t("saatsiz", "any time")}</span>}{a.end_time && <span className="block font-normal text-muted">{hm(a.end_time)}</span>}</p>
       <article className={cn("relative z-[1] rounded-panel border bg-surface p-3.5 print-break", clash.length > 0 && "border-warn")}>
-        <div className="flex items-start gap-3"><C.icon className="mt-1 size-5 shrink-0 text-accent" aria-label={C[l]} /><div className="min-w-0 flex-1"><h4 className="font-semibold leading-snug">{a.title}</h4>
+        <div className="flex items-start gap-3"><span role="img" aria-label={C[l]} className="sticker size-9 shrink-0" style={tint(a.category)}><C.icon className="size-4.5" /></span><div className="min-w-0 flex-1"><h4 className="font-semibold leading-snug">{a.title}</h4>
           {(a.place_name || a.address) && <a href={mapsUrl({ lat: a.lat, lng: a.lng, name: a.place_name, address: a.address })} target="_blank" rel="noreferrer" className="mt-0.5 flex items-center gap-1 text-sm text-muted hover:text-primary"><MapPin className="size-3.5 shrink-0" /><span className="truncate">{[a.place_name, a.address].filter(Boolean).join(", ")}</span></a>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden">{Number(a.cost) > 0 && <Badge>{money(a.cost, a.currency)} {t("kişi başı", "each")}{a.cost_is_estimate && `, ${t("tahmini", "estimate")}`}</Badge>}{a.travel_minutes ? <Badge><Car />{t(`${a.travel_minutes} dk yol`, `${a.travel_minutes} min travel`)}</Badge> : null}{a.reservation && <Badge tone="good">{a.reservation}</Badge>}{safeUrl(a.reservation_url) && <a className="inline-flex items-center gap-1 text-sm font-medium text-primary" href={safeUrl(a.reservation_url)} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" />{t("Rezervasyon", "Reservation")}</a>}{who.length > 0 && <People people={who} max={4} />}</div>
           {a.notes && <p className="mt-2 whitespace-pre-wrap text-sm">{a.notes}</p>}{note && <p className="mt-2 whitespace-pre-wrap border-l-3 border-sun pl-2.5 text-sm text-muted">{note}</p>}

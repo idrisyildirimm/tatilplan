@@ -109,7 +109,8 @@ function Panel({ title, note, children }: { title: string; note: string; childre
   return <div className="w-full max-w-md rounded-panel bg-surface p-4 shadow-2xl sm:p-5"><div className="mb-4 flex items-baseline justify-between gap-3"><p className="font-display text-base font-bold sm:text-lg">{title}</p><p className="shrink-0 text-sm text-muted">{note}</p></div>{children}</div>;
 }
 function Result({ delay, children }: { delay: number; children: React.ReactNode }) {
-  return <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, type: "spring", stiffness: 300, damping: 22 }} className="mt-4 flex items-center gap-2 font-semibold text-good">{children}</motion.p>;
+  const still = useReducedMotion();
+  return <motion.p initial={still ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, type: "spring", stiffness: 300, damping: 22 }} className="mt-4 flex items-center gap-2 font-semibold text-good">{children}</motion.p>;
 }
 export const SCENES = [Dates, Vote, Day];
 export const STAGE = "flex items-center justify-center rounded-photo p-4 transition-colors duration-700 sm:p-8";
