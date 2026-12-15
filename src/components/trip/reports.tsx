@@ -1,4 +1,5 @@
 "use client";
+import { CopyTrip } from "./copy-trip";
 import { CalendarPlus, FileSpreadsheet, FileText, MessageCircle, Printer } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -38,7 +39,7 @@ export function Reports() {
   ];
   return (
     <>
-      <div className="print:hidden"><SectionHead title={t("Paylaş ve indir", "Share and export")} /><ul className="divide-y rounded-panel border bg-surface">{items.map((x) => <li key={x.k} className="flex flex-wrap items-center gap-4 p-5"><x.icon className="size-6 shrink-0 text-accent" /><div className="min-w-52 flex-1"><h3>{x.title}</h3><p className="text-sm text-muted">{x.body}</p></div><div className="flex flex-wrap gap-2">{x.act}</div></li>)}</ul></div>
+      <div className="print:hidden"><SectionHead title={t("Paylaş ve indir", "Share and export")}><CopyTrip /></SectionHead><ul className="divide-y rounded-panel border bg-surface">{items.map((x) => <li key={x.k} className="flex flex-wrap items-center gap-4 p-5"><x.icon className="size-6 shrink-0 text-accent" /><div className="min-w-52 flex-1"><h3>{x.title}</h3><p className="text-sm text-muted">{x.body}</p></div><div className="flex flex-wrap gap-2">{x.act}</div></li>)}</ul></div>
       <div className="hidden print:block"><h1>{trip.name}</h1><p>{sub}</p>{hotels.map((h) => <div key={h.id} className="print-break mt-4"><h3>{h.name}</h3><p>{[h.check_in && h.check_out && fmtRange(h.check_in, h.check_out, l), h.address, h.phone, h.reservation_no].filter(Boolean).join(", ")}</p>{rooms.filter((r) => r.hotel_id === h.id).map((r) => <p key={r.id}>{r.name}: {guests.filter((x) => x.room_id === r.id).map((x) => travelerName(x.traveler_id)).join(", ")}</p>)}</div>)}{transRows.length > 0 && <><h3 className="mt-4">{t("Ulaşım", "Transport")}</h3>{transRows.map((r, i) => <p key={i}>{r.join(", ")}</p>)}</>}{byDay.map(([d, as]) => <section key={d} className="print-break mt-5"><h3 className="border-b pb-1">{fmt(d, "d MMMM EEEE", l)}</h3>{as.map((a) => <p key={a.id} className="mt-1.5 flex gap-4"><span className="num w-24 shrink-0">{hm(a.start_time)}{a.end_time && `–${hm(a.end_time)}`}</span><span><b>{a.title}</b> {[a.place_name, a.address, a.reservation].filter(Boolean).join(", ")}{a.notes && <><br />{a.notes}</>}</span></p>)}</section>)}{trip.emergency_info && <div className="print-break mt-5"><h3>{t("Acil durum", "Emergency")}</h3><p className="whitespace-pre-wrap">{trip.emergency_info}</p></div>}</div>
     </>
   );

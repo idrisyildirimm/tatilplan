@@ -66,6 +66,7 @@ export function notificationText(n: Pick<Notification, "type" | "data">, l: Loca
       ].filter(Boolean);
       return { title: T(`Yarın: ${x.title}`, `Tomorrow: ${x.title}`), body: bits.join(". ") };
     }
+    case "chat": return { title: T(`${d.name} · ${d.title}`, `${d.name} · ${d.title}`), body: d.ref ? `↪ ${d.ref}: ${d.body}` : d.body };
     case "broadcast": return { title: d.title, body: d.body ?? "" };
     default: return { title: "TATİLPLANLA", body: d.title ?? "" };
   }

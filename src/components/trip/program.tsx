@@ -1,9 +1,9 @@
 "use client";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertTriangle, CalendarDays, Car, Copy, ExternalLink, GripVertical, List, MapPin, Pencil, Rows3, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarDays, Car, Copy, ExternalLink, GripVertical, List, MapPin, Pencil, Rows3, Trash2, MessagesSquare } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { act, useTable } from "@/lib/data";
@@ -94,7 +94,7 @@ function SortRow(p: RowProps) {
   return <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn(isDragging && "opacity-40")}><ActivityRow {...p} handle={<button {...attributes} {...listeners} aria-label={t(`${p.a.title} sırasını değiştir`, `Reorder ${p.a.title}`)} className="no-print grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted hover:bg-raised"><GripVertical className="size-4" /></button>} /></li>;
 }
 export function ActivityRow({ a, who, clash, onEdit, handle }: RowProps & { handle?: React.ReactNode }) {
-  const { t, l, money } = useI18n(), { trip } = useTrip(), { uid } = useMe(), confirm = useConfirm(), C = PLACE_CATS[a.category] ?? PLACE_CATS.other;
+  const { t, l, money } = useI18n(), { trip } = useTrip(), { uid } = useMe(), confirm = useConfirm(), router = useRouter(), C = PLACE_CATS[a.category] ?? PLACE_CATS.other;
   const { rows: notes } = useTable<ActivityNote>("activity_notes", { trip_id: trip.id, user_id: uid }), note = notes.find((n) => n.activity_id === a.id)?.body;
   return (
     <div className="grid grid-cols-[2.9rem_1fr] gap-3 sm:grid-cols-[3.6rem_1fr] sm:gap-4">
@@ -105,7 +105,7 @@ export function ActivityRow({ a, who, clash, onEdit, handle }: RowProps & { hand
           <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden">{Number(a.cost) > 0 && <Badge>{money(a.cost, a.currency)} {t("kişi başı", "each")}{a.cost_is_estimate && `, ${t("tahmini", "estimate")}`}</Badge>}{a.travel_minutes ? <Badge><Car />{t(`${a.travel_minutes} dk yol`, `${a.travel_minutes} min travel`)}</Badge> : null}{a.reservation && <Badge tone="good">{a.reservation}</Badge>}{safeUrl(a.reservation_url) && <a className="inline-flex items-center gap-1 text-sm font-medium text-primary" href={safeUrl(a.reservation_url)} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" />{t("Rezervasyon", "Reservation")}</a>}{who.length > 0 && <People people={who} max={4} />}</div>
           {a.notes && <p className="mt-2 whitespace-pre-wrap text-sm">{a.notes}</p>}{note && <p className="mt-2 whitespace-pre-wrap border-l-3 border-sun pl-2.5 text-sm text-muted">{note}</p>}
           {clash.length > 0 && <p className="mt-2 flex items-start gap-1.5 text-sm text-warn"><AlertTriangle className="mt-0.5 size-4 shrink-0" />{t("Çakışıyor", "Clashes with")}: {clash.join(", ")}</p>}</div>
-          <div className="-mr-1.5 -mt-1.5 flex">{handle}<Menu label={t(`${a.title} için işlemler`, `Actions for ${a.title}`)} actions={[{ label: t("Düzenle", "Edit"), icon: Pencil, onSelect: onEdit }, { label: t("Kopyala", "Duplicate"), icon: Copy, onSelect: () => { const { id: _i, created_by: _c, ...x } = a as Activity & Record<string, unknown>; delete x.created_at; delete x.updated_by; void act(sb().from("activities").insert({ ...x, title: a.title }), ["activities"], t("Kopyalandı", "Duplicated")); } }, { label: t("Sil", "Delete"), icon: Trash2, danger: true, onSelect: async () => { if (await confirm({ title: t(`${a.title} silinsin mi?`, `Delete ${a.title}?`), action: t("Sil", "Delete") })) await act(sb().from("activities").delete().eq("id", a.id), ["activities"], t("Silindi", "Deleted")); } }]} /></div></div>
+          <div className="-mr-1.5 -mt-1.5 flex">{handle}<Menu label={t(`${a.title} için işlemler`, `Actions for ${a.title}`)} actions={[{ label: t("Düzenle", "Edit"), icon: Pencil, onSelect: onEdit }, { label: t("Sohbette konuş", "Discuss in chat"), icon: MessagesSquare, onSelect: () => router.push(`/app/trips/${trip.id}/chat?ref=activity:${a.id}`) }, { label: t("Kopyala", "Duplicate"), icon: Copy, onSelect: () => { const { id: _i, created_by: _c, ...x } = a as Activity & Record<string, unknown>; delete x.created_at; delete x.updated_by; void act(sb().from("activities").insert({ ...x, title: a.title }), ["activities"], t("Kopyalandı", "Duplicated")); } }, { label: t("Sil", "Delete"), icon: Trash2, danger: true, onSelect: async () => { if (await confirm({ title: t(`${a.title} silinsin mi?`, `Delete ${a.title}?`), action: t("Sil", "Delete") })) await act(sb().from("activities").delete().eq("id", a.id), ["activities"], t("Silindi", "Deleted")); } }]} /></div></div>
       </article>
     </div>
   );

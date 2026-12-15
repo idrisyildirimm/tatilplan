@@ -41,3 +41,23 @@ describe("calendar feed", () => {
     expect(ics.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
   });
 });
+
+import { allocate, suggestRooms } from "@/lib/allocate";
+describe("allocate", () => {
+  const P = (id: string, party: string | null = null, kind: "adult" | "child" = "adult") => ({ id, party_id: party, kind });
+  it("keeps a family together and fills the rest best-fit", () => {
+    const r = allocate([P("a", "f"), P("b", "f"), P("c", "f", "child"), P("d"), P("e")], [{ id: "r1", capacity: 2 }, { id: "r2", capacity: 3 }]);
+    expect(r.put.r2.sort()).toEqual(["a", "b", "c"]);
+    expect(r.put.r1.sort()).toEqual(["d", "e"]);
+    expect(r.left).toEqual([]);
+  });
+  it("splits a family only when nothing holds it, adults first, and reports who is left", () => {
+    const r = allocate([P("a", "f"), P("k1", "f", "child"), P("k2", "f", "child"), P("b", "f"), P("x")], [{ id: "c1", capacity: 2 }, { id: "c2", capacity: 2 }]);
+    expect(r.put.c1[0] === "a" || r.put.c2[0] === "a").toBe(true);
+    expect(Object.values(r.put).flat().length + r.left.length).toBe(5);
+    expect(r.left.length).toBe(1);
+  });
+  it("suggests a room per family and pairs the rest", () => {
+    expect(suggestRooms([P("a", "f"), P("b", "f"), P("x"), P("y"), P("z")]).map((r) => r.ids.length)).toEqual([2, 2, 1]);
+  });
+});

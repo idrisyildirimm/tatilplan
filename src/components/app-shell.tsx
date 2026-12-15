@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTable } from "@/lib/data";
 import { phase } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
+import { flushOutbox } from "@/lib/outbox";
 import { MeProvider, useGroups, useMe, useTrips } from "@/lib/me";
 import type { Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ export const useOnline = () => useSyncExternalStore((f) => { addEventListener("o
 
 function Frame({ children }: { children: React.ReactNode }) {
   const { t } = useI18n(), { uid, email, profile, signOut } = useMe(), path = usePathname(), router = useRouter(), online = useOnline();
+  useEffect(() => { if (online) void flushOutbox(); }, [online]);
   const { rows: unread } = useTable<Notification>("notifications", { user_id: uid, read_at: null }, { limit: 50 });
   const { rows: settings } = useTable<{ key: string; value: unknown }>("app_settings", {});
   const notice = settings.find((s) => s.key === "maintenance_message")?.value;

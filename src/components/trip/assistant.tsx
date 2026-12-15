@@ -1,4 +1,5 @@
 "use client";
+import { VoiceButton } from "../voice";
 import { Bot, Check, Plus, Send, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -32,7 +33,7 @@ export function Assistant() {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
       <div><SectionHead title={t("Tatil asistanı", "Trip assistant")} />
-        <Panel><form onSubmit={(e) => { e.preventDefault(); void ask(q); }}><Textarea aria-label={t("Asistana sor", "Ask the assistant")} value={q} maxLength={1500} onChange={(e) => setQ(e.target.value)} placeholder={t("Çocuklu bir aile için yarım günlük sakin bir plan öner", "Suggest a calm half-day plan for a family with children")} /><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[13px] text-muted">{t("Öneriler sen onaylamadan plana eklenmez. Fiyatlar tahmindir.", "Nothing is added without your approval. Prices are estimates.")}</p><Button type="submit" busy={busy} disabled={q.trim().length < 3}>{!busy && <Send />}{busy ? t("Düşünüyor", "Thinking") : t("Sor", "Ask")}</Button></div></form>
+        <Panel><form onSubmit={(e) => { e.preventDefault(); void ask(q); }}><Textarea aria-label={t("Asistana sor", "Ask the assistant")} value={q} maxLength={1500} onChange={(e) => setQ(e.target.value)} placeholder={t("Çocuklu bir aile için yarım günlük sakin bir plan öner", "Suggest a calm half-day plan for a family with children")} /><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[13px] text-muted">{t("Öneriler sen onaylamadan plana eklenmez. Fiyatlar tahmindir.", "Nothing is added without your approval. Prices are estimates.")}</p><span className="flex gap-2"><VoiceButton value={q} onText={setQ} onDone={(x) => { if (!busy) void ask(x); }} /><Button type="submit" busy={busy} disabled={q.trim().length < 3}>{!busy && <Send />}{busy ? t("Düşünüyor", "Thinking") : t("Sor", "Ask")}</Button></span></div></form>
           <div className="mt-4 flex flex-wrap gap-2">{ideas.map((x) => <button key={x} disabled={busy} onClick={() => void ask(x)} className="rounded-full border px-3 py-1.5 text-left text-sm hover:bg-raised disabled:opacity-50">{x}</button>)}</div></Panel>
         {noKey && <div role="status" className="mt-4 rounded-panel border border-warn bg-warn/10 p-4 text-sm"><b>{t("Yapay zekâ henüz bağlı değil.", "The AI is not connected yet.")}</b> {t("Site yöneticisi Yönetim paneli içindeki API ayarlarına bir Anthropic anahtarı ekleyince açılır. O zamana kadar yandaki hazırlık ve bütçe kontrolü kendi kayıtlarınızla çalışır.", "It starts working once the site admin adds an Anthropic key under API settings. Until then, the readiness and budget check on this page works from your own records.")}</div>}
         <div className="mt-5 grid gap-5">{rows.map((s) => <Answer key={s.id} s={s} />)}</div></div>

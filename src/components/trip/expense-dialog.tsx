@@ -8,6 +8,7 @@ import { useRates, type PaymentState } from "@/lib/finance";
 import { useI18n } from "@/lib/i18n";
 import { EXPENSE_CATS } from "@/lib/labels";
 import { CURRENCIES, round2, splitByParty, splitEqual, toBase, toCents, type Currency, type Share } from "@/lib/money";
+import { isNetworkError, queueExpense } from "@/lib/outbox";
 import { sb } from "@/lib/supabase/client";
 import { useTrip } from "@/lib/trip";
 import type { Expense, ExpenseShare } from "@/lib/types";
@@ -18,18 +19,18 @@ import { Field, Input, Select, Textarea } from "../ui/input";
 import { Segmented, Toggle } from "../ui/misc";
 import { DOC_ACCEPT, uploadDoc } from "./documents";
 
-export interface ExpenseDraft { expense?: Expense; shares?: ExpenseShare[]; payment?: PaymentState }
+export interface ExpenseDraft { expense?: Expense; shares?: ExpenseShare[]; payment?: PaymentState; prefill?: { title: string; category: string; note?: string }; onSaved?: (id: string) => void | Promise<void> }
 /** A record of money that was already spent. Nothing here moves money. */
 export function ExpenseDialog({ draft, onClose }: { draft: ExpenseDraft | null; onClose: () => void }) {
   const { t } = useI18n();
   return <Modal open={!!draft} onOpenChange={(o) => !o && onClose()} title={draft?.expense ? t("Harcamayı düzenle", "Edit expense") : draft?.payment ? t(`${draft.payment.title}: yapılan ödeme`, `${draft.payment.title}: record a payment`) : t("Harcama ekle", "Add an expense")} description={t("Bu yalnızca bir kayıttır, para transferi yapılmaz.", "This is only a record. No money is transferred.")}>{draft && <Form {...draft} onClose={onClose} />}</Modal>;
 }
-function Form({ expense: e, shares: old, payment: p, onClose }: ExpenseDraft & { onClose: () => void }) {
+function Form({ expense: e, shares: old, payment: p, prefill, onSaved, onClose }: ExpenseDraft & { onClose: () => void }) {
   const { trip, people, travelers, myTraveler } = useTrip(), { t, l, money } = useI18n(), rates = useRates(), hasParties = people.some((x) => x.party_id);
   const [amount, setAmount] = useState(String(e?.amount ?? (p ? p.left : ""))), [cur, setCur] = useState<Currency>(e?.currency ?? p?.currency ?? trip.currency), [rate, setRate] = useState<string | null>(e ? String(e.rate) : null);
-  const [title, setTitle] = useState(e?.title ?? p?.title ?? ""), [cat, setCat] = useState(e?.category ?? p?.category ?? "food"), [date, setDate] = useState(e?.spent_on ?? zonedNow(trip.timezone).day), [payer, setPayer] = useState(e?.paid_by ?? p?.responsible_id ?? (people.some((x) => x.id === myTraveler?.id) ? myTraveler!.id : people[0]?.id ?? ""));
+  const [title, setTitle] = useState(e?.title ?? p?.title ?? prefill?.title ?? ""), [cat, setCat] = useState(e?.category ?? p?.category ?? prefill?.category ?? "food"), [date, setDate] = useState(e?.spent_on ?? zonedNow(trip.timezone).day), [payer, setPayer] = useState(e?.paid_by ?? p?.responsible_id ?? (people.some((x) => x.id === myTraveler?.id) ? myTraveler!.id : people[0]?.id ?? ""));
   const [personal, setPersonal] = useState(e?.is_personal ?? false), [mode, setMode] = useState<Expense["split_mode"]>(e?.split_mode ?? "equal"), [who, setWho] = useState<string[]>(old?.length ? old.filter((s) => Number(s.amount_base) > 0).map((s) => s.traveler_id) : people.map((x) => x.id));
-  const [custom, setCustom] = useState<Record<string, string>>(Object.fromEntries((old ?? []).map((s) => [s.traveler_id, String(s.amount_base)]))), [payee, setPayee] = useState(e?.payee ?? p?.payee ?? ""), [note, setNote] = useState(e?.note ?? ""), [file, setFile] = useState<File | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState<Record<string, string>>({});
+  const [custom, setCustom] = useState<Record<string, string>>(Object.fromEntries((old ?? []).map((s) => [s.traveler_id, String(s.amount_base)]))), [payee, setPayee] = useState(e?.payee ?? p?.payee ?? ""), [note, setNote] = useState(e?.note ?? prefill?.note ?? ""), [file, setFile] = useState<File | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState<Record<string, string>>({});
   // people who have shares but are no longer in the trip must stay editable
   const pool = travelers.filter((x) => people.some((y) => y.id === x.id) || old?.some((s) => s.traveler_id === x.id) || x.id === e?.paid_by);
   const market = rates.rate(cur, trip.currency), r = cur === trip.currency ? 1 : Number((rate ?? (market ? market.toFixed(6) : "")).replace(",", ".")), amt = round2(Number(amount.replace(",", "."))), base = amt > 0 && r > 0 ? toBase(amt, r) : 0;
@@ -44,9 +45,16 @@ function Form({ expense: e, shares: old, payment: p, onClose }: ExpenseDraft & {
     if (file && file.size > 20 * 1024 * 1024) x.file = t("Dosya 20 MB'tan büyük olamaz.", "The file cannot exceed 20 MB.");
     setErr(x); if (Object.keys(x).length) return;
     setBusy(true);
-    const { data, error } = await sb().rpc("save_expense", { p: { id: e?.id ?? null, trip_id: trip.id, payment_id: personal ? null : e?.payment_id ?? p?.id ?? null, title: title.trim(), payee: payee.trim(), category: cat, amount: amt, currency: cur, rate: r.toFixed(8), spent_on: date, paid_by: personal ? null : payer, is_personal: personal, split_mode: mode, note: note.trim(), shares } });
+    const payload = { id: e?.id ?? null, trip_id: trip.id, payment_id: personal ? null : e?.payment_id ?? p?.id ?? null, title: title.trim(), payee: payee.trim(), category: cat, amount: amt, currency: cur, rate: r.toFixed(8), spent_on: date, paid_by: personal ? null : payer, is_personal: personal, split_mode: mode, note: note.trim(), shares };
+    const { data, error } = await sb().rpc("save_expense", { p: payload });
+    if (error && isNetworkError(error.message) && !onSaved) {
+      queueExpense(payload); setBusy(false); onClose();
+      toast.success(t("İnternet yok. Harcama bu telefonda saklandı, bağlantı gelince kendiliğinden kaydedilecek.", "You are offline. The expense is kept on this phone and will be saved when the connection returns."), { description: file ? t("Fiş fotoğrafı saklanamadı; bağlantı gelince harcamayı açıp yeniden ekle.", "The receipt photo could not be kept; add it again once you are online.") : undefined });
+      return;
+    }
     if (error) { toast.error(explain(error.message)); setBusy(false); return; }
     if (file) await act(uploadDoc({ file, title: t(`${title.trim()} dekontu`, `Receipt: ${title.trim()}`), kind: "receipt", visibility: personal ? "private" : "group", group_id: trip.group_id, trip_id: trip.id, link: { expense_id: data as string } }), ["documents"]);
+    await onSaved?.(data as string);
     toast.success(t("Harcama kaydedildi", "Expense saved")); await invalidate("expenses", "expense_shares"); onClose();
   }
   const [scan, setScan] = useState<"idle" | "busy" | "done">("idle");

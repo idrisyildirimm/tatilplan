@@ -6,7 +6,8 @@ export interface Member { group_id: ID; user_id: ID; role: "admin" | "member"; j
 export interface Invite { id: ID; group_id: ID; code: string; expires_at: string; max_uses: number | null; uses: number; revoked: boolean }
 export interface Party { id: ID; group_id: ID; name: string; kind: "couple" | "family" }
 export interface Traveler { id: ID; group_id: ID; user_id: ID | null; name: string; kind: "adult" | "child"; party_id: ID | null }
-export interface Message { id: ID; group_id: ID; user_id: ID; body: string; created_at: string }
+export interface Message { id: ID; group_id: ID; trip_id: ID | null; user_id: ID; body: string; ref_kind: "activity" | "expense" | "hotel" | "place" | null; ref_id: ID | null; ref_label: string | null; created_at: string }
+export interface ShoppingItem { id: ID; trip_id: ID; title: string; qty: string; done: boolean; done_by: ID | null; done_at: string | null; expense_id: ID | null; created_by: ID; created_at: string }
 export interface Announcement { id: ID; group_id: ID; trip_id: ID | null; title: string; body: string; pinned: boolean; created_by: ID | null; created_at: string }
 export interface Availability { group_id: ID; user_id: ID; day: string; status: "yes" | "maybe" | "no" }
 export interface Trip { id: ID; group_id: ID; name: string; description: string; cover_url: string | null; cover_credit: string | null; start_date: string; end_date: string; timezone: string; budget: number; currency: Currency; status: "planning" | "confirmed" | "cancelled"; emergency_info: string; created_by: ID | null; created_at: string }

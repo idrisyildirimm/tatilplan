@@ -1,6 +1,9 @@
 "use client";
+import { Offline } from "./offline";
+import { TripChat } from "./trip-chat";
+import { Shopping } from "./shopping";
 import { LocationSharer } from "./live-location";
-import { Banknote, Bed, Camera, FileDown, FolderLock, House, LayoutGrid, ListTodo, Map as MapIcon, MapPinned, Plane, Scale, Settings2, Sparkles, Vote, CalendarDays, Compass } from "lucide-react";
+import { Banknote, Bed, Camera, FileDown, FolderLock, House, LayoutGrid, ListTodo, Map as MapIcon, MapPinned, Plane, Scale, Settings2, Sparkles, Vote, CalendarDays, Compass, MessagesSquare, ShoppingBasket } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -37,7 +40,7 @@ export function useSections() {
   return [
     { id: "", label: t("Özet", "Overview"), icon: House }, { id: "program", label: t("Program", "Programme"), icon: CalendarDays }, { id: "finance", label: t("Bütçe", "Money"), icon: Banknote }, { id: "map", label: t("Harita", "Map"), icon: MapIcon },
     { id: "hotels", label: t("Oteller", "Hotels"), icon: Bed }, { id: "transport", label: t("Ulaşım", "Transport"), icon: Plane }, { id: "places", label: t("Mekânlar", "Places"), icon: MapPinned }, { id: "destinations", label: t("Şehirler", "Destinations"), icon: Scale },
-    { id: "polls", label: t("Oylamalar", "Polls"), icon: Vote }, { id: "tasks", label: t("Yapılacaklar", "Checklist"), icon: ListTodo }, { id: "documents", label: t("Belgeler", "Documents"), icon: FolderLock }, { id: "assistant", label: t("Asistan", "Assistant"), icon: Sparkles },
+    { id: "chat", label: t("Sohbet", "Chat"), icon: MessagesSquare }, { id: "shopping", label: t("Alışveriş listesi", "Shopping list"), icon: ShoppingBasket }, { id: "polls", label: t("Oylamalar", "Polls"), icon: Vote }, { id: "tasks", label: t("Yapılacaklar", "Checklist"), icon: ListTodo }, { id: "documents", label: t("Belgeler", "Documents"), icon: FolderLock }, { id: "assistant", label: t("Asistan", "Assistant"), icon: Sparkles },
     { id: "memories", label: t("Anılar", "Memories"), icon: Camera }, { id: "reports", label: t("Paylaş ve indir", "Share and export"), icon: FileDown }, { id: "settings", label: t("Tatil ayarları", "Trip settings"), icon: Settings2 },
   ];
 }
@@ -57,6 +60,7 @@ function Frame() {
         {now.id !== "" && (
           <TripLink className="mb-5 block"><Cover src={trip.cover_url} className="flex h-24 items-end rounded-panel p-4 text-white"><div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-[#0b1629]/85 to-[#0b1629]/25" /><div className="min-w-0"><p className="truncate font-display text-xl font-bold leading-tight">{trip.name}</p><p className="truncate text-sm opacity-90">{[chosen.map((d) => d.city).join(", "), fmtRange(trip.start_date, trip.end_date, l), t(`${nights(trip.start_date, trip.end_date)} gece`, `${nights(trip.start_date, trip.end_date)} nights`)].filter(Boolean).join(", ")}</p></div></Cover></TripLink>
         )}
+        <Offline />
         <Section id={now.id} />
         <LocationSharer />
       </div>
@@ -69,7 +73,7 @@ function Frame() {
 function Section({ id }: { id: string }) {
   switch (id) {
     case "program": return <Program />; case "hotels": return <Hotels />; case "transport": return <Transports />; case "finance": return <FinancePage />; case "places": return <Places />; case "map": return <TripMap />; case "destinations": return <Destinations />;
-    case "polls": return <TripPolls />; case "assistant": return <Assistant />; case "documents": return <Documents />; case "tasks": return <Tasks />; case "memories": return <Memories />; case "reports": return <Reports />; case "settings": return <TripSettings />;
+    case "polls": return <TripPolls />; case "chat": return <TripChat />; case "shopping": return <Shopping />; case "assistant": return <Assistant />; case "documents": return <Documents />; case "tasks": return <Tasks />; case "memories": return <Memories />; case "reports": return <Reports />; case "settings": return <TripSettings />;
     default: return <TripHome />;
   }
 }
