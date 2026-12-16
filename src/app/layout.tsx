@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: { default: "TATİLPLANLA", template: "%s | TATİLPLANLA" },
   description: "Arkadaş grubunla tatili birlikte planla: tarih, otel, program, ortak masraflar ve anılar tek yerde.",
   appleWebApp: { capable: true, title: "TATİLPLANLA", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }, { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }], apple: "/icons/apple-touch-icon.png" },
   openGraph: { title: "TATİLPLANLA", description: "Arkadaş grubunla tatili birlikte planla.", type: "website" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f3f6fa" }, { media: "(prefers-color-scheme: dark)", color: "#0c1a33" }] };

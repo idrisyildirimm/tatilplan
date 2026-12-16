@@ -1,5 +1,5 @@
 /* TATİLPLANLA service worker: app shell and visited pages offline, push notifications. API and database calls are never cached here. */
-const V = "v1", STATIC = "tc-static-v2", PAGES = `tc-private-pages-${V}`, MEDIA = `tc-media-${V}`, DOCS = "tc-private-docs";
+const V = "v1", STATIC = "tc-static-v3", PAGES = `tc-private-pages-${V}`, MEDIA = `tc-media-${V}`, DOCS = "tc-private-docs";
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(STATIC).then((c) => c.addAll(["/offline.html", "/icons/icon.svg", "/icons/icon-192.png"])).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("tc-") && ![STATIC, PAGES, MEDIA, DOCS].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 async function trim(name, max) { const c = await caches.open(name), k = await c.keys(); for (let i = 0; i < k.length - max; i++) await c.delete(k[i]); }
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (e) => {
 });
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data.json(); } catch { /* empty push */ }
-  e.waitUntil(self.registration.showNotification(d.title || "TatilPlanla", { body: d.body, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url: d.url } }));
+  e.waitUntil(self.registration.showNotification(d.title || "TatilPlanla", { body: d.body, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", data: { url: d.url } }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
