@@ -44,14 +44,26 @@
 }
 /* Light theme backdrop: morning over the Aegean. Sun glow top right, lagoon light bottom left, bougainvillea haze, fine paper grain. */
 html:not(.dark) body { background: transparent; }
-html:not(.dark) body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+html:not(.dark) body::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .13 0 0 0 0 .23 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(70% 45% at 100% 0%, rgb(255 200 87 / 0.32), transparent 62%),
-    radial-gradient(60% 40% at 0% 100%, rgb(14 143 154 / 0.18), transparent 64%),
-    radial-gradient(50% 35% at 12% 6%, rgb(184 29 101 / 0.08), transparent 60%),
-    linear-gradient(180deg, #f4f8fd 0%, #eaf2fa 55%, #e3eff7 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .13 0 0 0 0 .23 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(165deg, #e6f3ff 0%, #eef7fb 40%, #fff5ea 100%);
 }
+/* Drifting light: sky, lagoon, sun and bougainvillea, each on its own slow path. */
+.backdrop .bd-blob { position: absolute; border-radius: 9999px; filter: blur(70px); will-change: transform; animation: bd-drift 26s ease-in-out infinite alternate; }
+.bd-1 { width: 55vmax; height: 55vmax; left: -18vmax; top: -22vmax; background: rgb(56 189 248 / .38); }
+.bd-2 { width: 46vmax; height: 46vmax; right: -16vmax; top: -12vmax; background: rgb(251 191 36 / .34); animation-duration: 32s; animation-delay: -8s; }
+.bd-3 { width: 50vmax; height: 50vmax; left: 10vmax; bottom: -30vmax; background: rgb(20 184 166 / .26); animation-duration: 38s; animation-delay: -16s; }
+.bd-4 { width: 34vmax; height: 34vmax; right: 4vmax; bottom: -6vmax; background: rgb(244 114 182 / .2); animation-duration: 29s; animation-delay: -4s; }
+@keyframes bd-drift { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(9vmax, 6vmax, 0) scale(1.12); } 100% { transform: translate3d(-6vmax, 10vmax, 0) scale(.92); } }
+.bd-wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 90px; will-change: transform; animation: bd-wave 22s linear infinite; }
+.bd-wave path { fill: rgb(14 143 154 / .07); }
+.bd-wave-2 { height: 70px; animation-duration: 34s; animation-direction: reverse; }
+.bd-wave-2 path { fill: rgb(29 78 158 / .06); }
+@keyframes bd-wave { to { transform: translate3d(-50%, 0, 0); } }
+.dark .bd-1 { background: rgb(56 189 248 / .16); } .dark .bd-2 { background: rgb(245 123 176 / .14); } .dark .bd-3 { background: rgb(38 160 170 / .2); } .dark .bd-4 { background: rgb(251 191 36 / .08); }
+.dark .bd-wave path { fill: rgb(95 208 214 / .06); }
+@media print { .backdrop { display: none; } }
 /* Panels float a little: a hairline highlight on top and a soft sea-blue shadow under. */
 .rounded-panel.bg-surface, .rounded-photo.bg-surface { box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 2px rgb(15 29 54 / 0.05), 0 12px 32px -14px var(--glow); }
 .dark .rounded-panel.bg-surface { background: color-mix(in oklab, var(--surface) 82%, transparent); backdrop-filter: blur(14px); box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 16px 40px -18px var(--glow); }
@@ -69,7 +81,7 @@ html:not(.dark) body::before { content: ""; position: fixed; inset: 0; z-index: 
 .sticker { display: grid; place-items: center; border-radius: 9999px; color: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / 0.45) inset, 0 6px 14px -6px var(--c, #1d4e9e); }
 /* Dark theme backdrop, fixed behind everything: sunset glow at the top, a few stars, lagoon light and slow waves at the bottom. */
 .dark body { background: transparent; }
-.dark body::before, .dark body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.dark body::before, .dark body::after { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none; }
 .dark body::before {
   background:
     radial-gradient(110% 55% at 85% -12%, rgb(245 123 176 / 0.2), transparent 62%),
