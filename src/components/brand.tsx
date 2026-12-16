@@ -27,8 +27,8 @@ export function Mark({ className }: { className?: string }) {
 }
 export function Logo({ className, light }: { className?: string; light?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap font-display text-[22px] font-extrabold lowercase leading-none tracking-[-0.02em]", className)}>
-      <Mark className="h-8 w-10" /><span aria-label="TatilPlanla"><span className={light ? "text-white" : "text-[#1a5a96] dark:text-[#6fb3ea]"}>tatil</span><span className="text-[#f26a2b]">planla</span></span>
+    <span className={cn("inline-flex items-center gap-2.5 whitespace-nowrap font-display text-[26px] font-extrabold lowercase leading-none tracking-[-0.02em]", className)}>
+      <Mark className="h-11 w-14" /><span aria-label="TatilPlanla"><span className={light ? "text-white" : "text-[#1a5a96] dark:text-[#6fb3ea]"}>tatil</span><span className="text-[#f26a2b]">planla</span></span>
     </span>
   );
 }

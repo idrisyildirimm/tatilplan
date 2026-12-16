@@ -114,3 +114,10 @@ html:not(.dark) body::before { content: ""; position: fixed; inset: 0; z-index: 
 .aurora-2 { animation-duration: 18s; animation-delay: -6s; }
 .aurora-3 { animation-duration: 22s; animation-delay: -11s; }
 @media (prefers-reduced-motion: reduce) { .aurora { animation: none; } }
+
+/* Scrollbars: thin, rounded and in the app's colours instead of the system's grey bar. */
+html { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--muted) 45%, transparent) transparent; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--muted) 40%, transparent) transparent; }
+/* Side lists: the bar only shows while the pointer is over them. */
+.scroll-quiet { scrollbar-color: transparent transparent; transition: scrollbar-color .2s; }
+.scroll-quiet:hover, .scroll-quiet:focus-within { scrollbar-color: color-mix(in oklab, var(--muted) 45%, transparent) transparent; }
