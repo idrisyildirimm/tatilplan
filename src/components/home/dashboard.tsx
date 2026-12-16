@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, CircleAlert, Megaphone, MessagesSquare, Plus, ShoppingBasket, Vote, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, CircleAlert, Megaphone, MessagesSquare, Plus, Settings2, Share2, ShoppingBasket, Vote, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTable } from "@/lib/data";
@@ -17,7 +17,9 @@ import { DayRibbon } from "../day-ribbon";
 import { pollOpen, usePolls } from "../polls";
 import { People } from "../ui/misc";
 import { useWeather, WeatherIcon, word } from "../weather";
+import { Button } from "../ui/button";
 import { ExpenseDialog } from "../trip/expense-dialog";
+import { PayBoard } from "../trip/pay-board";
 import { TripLink } from "../trip/link";
 
 export const greeting = (h: number, t: (a: string, b: string) => string) => (h < 5 ? t("İyi geceler", "Good night") : h < 12 ? t("Günaydın", "Good morning") : h < 18 ? t("İyi günler", "Good afternoon") : t("İyi akşamlar", "Good evening"));
@@ -32,7 +34,7 @@ function Head({ title, to, link, href }: { title: string; to?: string; link?: st
  * The home screen before a trip: one hero for the trip, four actions, what needs you, then the numbers at a glance.
  * Order follows what a person opens the app for: how long until we go, what do I have to do, then the details.
  */
-export function HomeDashboard() {
+export function HomeDashboard({ page }: { page?: boolean }) {
   const { trip, chosen, people, center, group, travelerAvatar } = useTrip(), { uid, profile } = useMe(), { t, l, money } = useI18n();
   const f = useFinance(), ready = useReadiness(f), { activities } = useActivities(), hotels = useHotels().rows, polls = usePolls({ trip_id: trip.id }).rows.filter(pollOpen);
   const { rows: ann } = useTable<Announcement>("announcements", { group_id: trip.group_id }, { order: "created_at", desc: true, limit: 1 });
@@ -60,10 +62,10 @@ export function HomeDashboard() {
 
   return (
     <div className="grid gap-6">
-      <header>
+      {!page && <header>
         <h1 className="text-[28px] leading-tight sm:text-4xl">{greeting(hour, t)}{name ? `, ${name}` : ""}</h1>
         <p className="mt-1 text-muted">{left === 0 ? t(`${trip.name} bugün başlıyor.`, `${trip.name} starts today.`) : t(`${trip.name} için ${left} gün kaldı.`, `${left} days until ${trip.name}.`)}</p>
-      </header>
+      </header>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.55fr_1fr]">
         {/* hero: the trip itself */}
@@ -78,7 +80,8 @@ export function HomeDashboard() {
             </div>
             <div className="p-5 sm:p-7">
               <p className="mb-3 inline-flex rounded-full bg-white/18 px-3 py-1 text-[13px] font-semibold backdrop-blur-md">{trip.status === "confirmed" ? t("Kesinleşti", "Confirmed") : t("Planlanıyor", "Planning")}</p>
-              <h2 id="hero-title" className="text-[34px] leading-[1.05] sm:text-5xl"><TripLink className="rounded-md outline-offset-4 hover:underline hover:decoration-2 hover:underline-offset-4">{trip.name}</TripLink></h2>
+              {page ? <h1 id="hero-title" className="text-[34px] leading-[1.05] sm:text-5xl">{trip.name}</h1> : <h2 id="hero-title" className="text-[34px] leading-[1.05] sm:text-5xl"><TripLink className="rounded-md outline-offset-4 hover:underline hover:decoration-2 hover:underline-offset-4">{trip.name}</TripLink></h2>}
+              {page && trip.description && <p className="mt-2 line-clamp-3 max-w-xl text-[15px] opacity-95">{trip.description}</p>}
               <p className="mt-2 text-[15px] opacity-95">{chosen.length > 0 && `${chosen.map((c) => c.city).join(", ")}, `}{fmtRange(trip.start_date, trip.end_date, l)}, {t(`${n} gece`, `${n} nights`)}</p>
               <div className="mt-3 flex items-center gap-3 text-sm"><People people={people.map((p) => ({ name: p.name, src: travelerAvatar(p.id) }))} max={5} /><span className="opacity-95">{t(`${people.length} kişi`, `${people.length} people`)}{group && `, ${group.name}`}</span></div>
               <Countdown day={trip.start_date} zone={trip.timezone} className="mt-5 [&_.text-5xl]:text-[44px]" />
@@ -148,6 +151,8 @@ export function HomeDashboard() {
           <span className="min-w-0"><span className="text-[13px] text-muted">{t("Son duyuru", "Latest announcement")}, {fmt(ann[0].created_at, "d MMM HH:mm", l)}</span><b className="block font-semibold">{ann[0].title}</b>{ann[0].body && <span className="line-clamp-2 text-[15px] text-muted">{ann[0].body}</span>}</span>
         </Link>}
       </div>
+      {page && <PayBoard f={f} />}
+      {page && <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><TripLink to="reports"><Share2 />{t("Programı paylaş ya da indir", "Share or export the plan")}</TripLink></Button><Button asChild variant="outline"><TripLink to="settings"><Settings2 />{t("Tatil ayarları", "Trip settings")}</TripLink></Button></div>}
       <ExpenseDialog draft={spend ? {} : null} onClose={() => setSpend(false)} />
     </div>
   );

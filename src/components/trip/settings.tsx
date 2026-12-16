@@ -12,7 +12,7 @@ import { EntityForm, PeoplePicker } from "../entity-form";
 import { flushNotifications } from "../group/talk";
 import { Button } from "../ui/button";
 import { useConfirm } from "../ui/dialog";
-import { Panel } from "../ui/misc";
+import { Panel, SectionHead } from "../ui/misc";
 
 const ZONES = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : ["Europe/Istanbul", "Asia/Nicosia", "Europe/London"];
 export function TripSettings() {
@@ -24,6 +24,7 @@ export function TripSettings() {
   }
   return (
     <div className="grid max-w-2xl gap-6">
+      <SectionHead title={t("Tatil ayarları", "Trip settings")} />
       <Panel><PeoplePicker label={t("Katılımcılar", "Travellers")} hint={t("Çift, aile ve hesabı olmayan kişileri grubun Üyeler bölümünden yönetebilirsin.", "Manage couples, families and people without an account in the group's Members tab.")} people={travelers} value={ids} onChange={(v) => void setPeople("trip_participants", "trip_id", trip.id, trip.id, ids, v)} /></Panel>
       {canEdit ? <Panel><h2 className="mb-4">{t("Tatil bilgileri", "Trip details")}</h2>
         <EntityForm key={trip.start_date + trip.end_date} initial={{ ...trip }} submit={t("Kaydet", "Save")} validate={(v) => (v.start_date && v.end_date && String(v.end_date) < String(v.start_date) ? { end_date: t("Dönüş, gidişten önce olamaz.", "The end cannot be before the start.") } : null)}

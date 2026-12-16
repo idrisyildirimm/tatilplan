@@ -34,12 +34,12 @@ export function PayBoard({ f, open: allOpen, go }: { f: Finance; open?: boolean;
         const me = mine(r), isOpen = !!allOpen !== toggled.includes(r.id), next = r.due[0];
         return (
           <li key={r.id} className={cn(me && "bg-primary/6")}>
-            <button type="button" aria-expanded={isOpen} aria-controls={`pb-${r.id}`} onClick={() => setToggled((o) => (o.includes(r.id) ? o.filter((x) => x !== r.id) : [...o, r.id]))} className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-3 px-5 py-4 text-left sm:grid-cols-[auto_1fr_8.5rem_8.5rem_auto] sm:px-6">
+            <button type="button" aria-expanded={isOpen} aria-controls={`pb-${r.id}`} onClick={() => setToggled((o) => (o.includes(r.id) ? o.filter((x) => x !== r.id) : [...o, r.id]))} className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-3 px-5 py-3.5 text-left transition-colors hover:bg-raised/60 sm:grid-cols-[auto_1fr_8.5rem_8.5rem_auto] sm:px-6">
               <Avatar name={name(r.id)} src={byUnit ? null : travelerAvatar(r.id)} />
               <span className="min-w-0"><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="font-semibold">{name(r.id)}</b>{me && <Badge tone="primary">{r.members.length > 1 ? t("Sizin", "Yours") : t("Sen", "You")}</Badge>}{r.overdue && <Badge tone="bad">{t("Gecikti", "Overdue")}</Badge>}</span>
                 <span className="block text-[13px] text-muted">{next ? (next.kind === "bill" ? `${next.title}, ${dueText(next).replace(/^./, (x) => x.toLocaleLowerCase(l))}` : t(`Borç: ${name(next.to!)}`, `Debt to ${name(next.to!)}`)) : r.owedCents > 0 ? t(`${cash(r.owedCents)} alacağı var`, `Gets back ${cash(r.owedCents)}`) : t("Ödeyeceği bir şey yok", "Nothing left to pay")}{r.due.length > 1 && t(` ve ${r.due.length - 1} ödeme daha`, ` and ${r.due.length - 1} more`)}</span></span>
-              <ChevronDown aria-hidden className={cn("size-5 text-muted transition-transform sm:order-last", isOpen && "rotate-180")} />
-              <span className="col-span-3 grid grid-cols-2 gap-3 sm:contents">
+              <span className="flex items-center gap-2 sm:order-last">{!isOpen && <b className={cn("num sm:hidden", r.overdue ? "text-bad" : r.dueCents ? "text-warn" : "text-muted")}>{r.dueCents === null ? "–" : cash(r.dueCents)}</b>}<ChevronDown aria-hidden className={cn("size-5 text-muted transition-transform", isOpen && "rotate-180")} /></span>
+              <span className={cn("col-span-3 grid grid-cols-2 gap-3 sm:contents", !isOpen && "max-sm:hidden")}>
                 <span className="sm:text-right"><span className="block text-[13px] text-muted">{t("Ödedi", "Paid")}</span><b className={cn("num text-lg", r.paidCents > 0 && "text-good")}>{cash(r.paidCents)}</b></span>
                 <span className="sm:text-right"><span className="block text-[13px] text-muted">{t("Ödeyecek", "Still pays")}</span><b className={cn("num text-lg", r.overdue ? "text-bad" : r.dueCents !== 0 && "text-warn")}>{r.dueCents === null ? t("Kur alınamadı", "No rate") : cash(r.dueCents)}</b></span></span>
             </button>

@@ -3,7 +3,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertTriangle, CalendarDays, Car, Copy, ExternalLink, GripVertical, List, MapPin, Pencil, Rows3, Trash2, MessagesSquare } from "lucide-react";
+import { AlertTriangle, CalendarDays, Car, Copy, ExternalLink, GripVertical, List, MapPin, Pencil, Plus, Rows3, Trash2, MessagesSquare } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { act, useTable } from "@/lib/data";
@@ -20,7 +20,7 @@ import { cn, safeUrl } from "@/lib/utils";
 import { DayRibbon } from "../day-ribbon";
 import { Button } from "../ui/button";
 import { useConfirm } from "../ui/dialog";
-import { Badge, Loading, Menu, People, Segmented } from "../ui/misc";
+import { Badge, Loading, Menu, People, SectionHead, Segmented } from "../ui/misc";
 import { useWeather, WeatherIcon } from "../weather";
 import { ActivityDialog } from "./activity-dialog";
 import { mapsUrl } from "./link";
@@ -70,14 +70,19 @@ export function Program() {
   if (loading) return <Loading />;
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2>{t("Günlük program", "Daily programme")}</h2><div className="flex min-w-0 max-w-full flex-wrap gap-2"><Segmented label={t("Görünüm", "View")} value={view} onChange={setView} items={[{ value: "list", label: <><List />{t("Liste", "List")}</> }, { value: "timeline", label: <><Rows3 />{t("Zaman çizelgesi", "Timeline")}</> }, { value: "calendar", label: <><CalendarDays />{t("Takvim", "Calendar")}</> }]} /><Button onClick={() => setEdit({ day })}>{t("Aktivite ekle", "Add activity")}</Button></div></div>
+      <SectionHead title={t("Günlük program", "Daily programme")}><Button onClick={() => setEdit({ day })}><Plus />{t("Aktivite ekle", "Add activity")}</Button></SectionHead>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><Segmented label={t("Görünüm", "View")} value={view} onChange={setView} items={[{ value: "list", label: <><List />{t("Liste", "List")}</> }, { value: "timeline", label: <><Rows3 />{t("Zaman çizelgesi", "Timeline")}</> }, { value: "calendar", label: <><CalendarDays />{t("Takvim", "Calendar")}</> }]} />{activities.length > 0 && <p className="num text-sm text-muted">{t(`${activities.length} aktivite, ${all.filter((d) => activities.some((a) => a.day === d)).length}/${all.length} gün dolu`, `${activities.length} activities, ${all.filter((d) => activities.some((a) => a.day === d)).length}/${all.length} days planned`)}</p>}</div>
       {view !== "calendar" && <DayRibbon start={trip.start_date} end={trip.end_date} zone={trip.timezone} info={info} value={day} onSelect={(d) => { setDay(d); document.getElementById(`day-${d}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} covered={(d) => hotels.some((h) => h.status === "booked" && h.check_in && h.check_out && h.check_in <= d && d < h.check_out)} />}
       {clash.size > 0 && <p role="status" className="my-3 flex items-center gap-2 rounded-xl bg-warn/12 px-4 py-2.5 text-sm text-warn"><AlertTriangle className="size-4 shrink-0" />{t(`${clash.size} aktivitenin saati çakışıyor. Ulaşım süresi de hesaba katılır.`, `${clash.size} activities clash. Travel time is counted too.`)}</p>}
       {view === "list" && (
         <DndContext id="program" sensors={sensors} collisionDetection={closestCenter} onDragStart={(e) => setDrag(activities.find((a) => a.id === e.active.id) ?? null)} onDragCancel={() => setDrag(null)} onDragEnd={drop}>
-          <div className="mt-4 grid gap-8">{all.map((d, i) => { const list = activities.filter((a) => a.day === d), cost = Object.entries(dayCost(d)); return (
-            <DayDrop key={d} d={d}><div className="mb-2 flex items-baseline justify-between gap-3"><h3 className="text-lg">{d >= trip.start_date && d <= trip.end_date ? t(`${i + 1}. gün`, `Day ${i + 1}`) : t("Tatil dışı", "Outside the trip")}, {fmt(d, "d MMMM EEEE", l)}</h3>{cost.length > 0 && <span className="num text-sm text-muted">{cost.map(([c, n]) => money(n, c)).join(" + ")}</span>}</div>
-              <SortableContext items={list.map((a) => a.id)} strategy={verticalListSortingStrategy}>{list.length ? <ol className="relative grid gap-2.5 before:absolute before:bottom-4 before:left-[4.35rem] before:top-4 before:w-0.5 before:bg-line max-sm:before:left-[3.6rem]">{list.map((a) => <SortRow key={a.id} {...cardProps(a)} />)}</ol> : <button onClick={() => setEdit({ day: d })} className="w-full rounded-panel border border-dashed py-5 text-sm text-muted hover:bg-raised">{t("Bu gün boş. Aktivite ekle ya da buraya sürükle.", "Nothing planned. Add an activity or drag one here.")}</button>}</SortableContext></DayDrop>); })}</div>
+          <div className="mt-5 grid gap-7">{all.map((d, i) => { const list = activities.filter((a) => a.day === d), cost = Object.entries(dayCost(d)); return (
+            <DayDrop key={d} d={d}><div className="mb-3 flex items-center gap-3">
+                <span className={cn("grid w-12 shrink-0 place-items-center rounded-xl py-1.5", d === today ? "bg-accent text-accent-fg" : "bg-primary/10 text-primary")}><span className="num font-display text-xl font-bold leading-none">{fmt(d, "d", l)}</span><span className="text-[11px] font-semibold">{fmt(d, "EEE", l)}</span></span>
+                <div className="min-w-0 flex-1"><h3 className="text-lg leading-tight">{d >= trip.start_date && d <= trip.end_date ? t(`${i + 1}. gün`, `Day ${i + 1}`) : t("Tatil dışı", "Outside the trip")}{d === today && <span className="ml-2 rounded-full bg-accent/12 px-2 py-0.5 align-middle text-[12px] font-semibold text-accent">{t("Bugün", "Today")}</span>}</h3><p className="text-[13px] text-muted">{fmt(d, "d MMMM EEEE", l)}{list.length > 0 && `, ${t(`${list.length} aktivite`, `${list.length} activities`)}`}{cost.length > 0 && `, ${cost.map(([c, n]) => money(n, c)).join(" + ")}`}</p></div>
+                <Button variant="ghost" size="iconSm" aria-label={t(`${fmt(d, "d MMMM", l)} gününe aktivite ekle`, `Add an activity on ${fmt(d, "d MMMM", l)}`)} onClick={() => setEdit({ day: d })}><Plus /></Button>
+              </div>
+              <SortableContext items={list.map((a) => a.id)} strategy={verticalListSortingStrategy}>{list.length ? <ol className="relative grid gap-2.5 before:absolute before:bottom-4 before:left-[4.35rem] before:top-4 before:w-0.5 before:bg-line max-sm:before:left-[3.6rem]">{list.map((a) => <SortRow key={a.id} {...cardProps(a)} />)}</ol> : <button onClick={() => setEdit({ day: d })} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-panel border border-dashed px-4 text-sm text-muted transition-colors hover:border-primary/50 hover:bg-raised hover:text-ink"><Plus aria-hidden className="size-4" />{t("Bu gün boş. Aktivite ekle ya da buraya sürükle.", "Nothing planned. Add an activity or drag one here.")}</button>}</SortableContext></DayDrop>); })}</div>
           <DragOverlay>{drag && <div className="rounded-panel border border-primary bg-surface p-4 shadow-2xl"><b>{drag.title}</b></div>}</DragOverlay>
         </DndContext>
       )}

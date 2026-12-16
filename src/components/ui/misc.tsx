@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import { DropdownMenu as M, Switch as S } from "radix-ui";
 import { MoreHorizontal } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -11,7 +11,7 @@ export const Panel = ({ className, ...p }: React.ComponentProps<"section">) => <
 
 const tones = { plain: "bg-raised text-ink", primary: "bg-primary/12 text-primary", accent: "bg-accent/12 text-accent", good: "bg-good/12 text-good", warn: "bg-warn/14 text-warn", bad: "bg-bad/12 text-bad" };
 export type Tone = keyof typeof tones;
-export const Badge = ({ tone = "plain", className, ...p }: React.ComponentProps<"span"> & { tone?: Tone }) => <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-medium [&_svg]:size-3.5", tones[tone], className)} {...p} />;
+export const Badge = ({ tone = "plain", className, ...p }: React.ComponentProps<"span"> & { tone?: Tone }) => <span className={cn("inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-medium [&_svg]:size-3.5", tones[tone], className)} {...p} />;
 
 export function Avatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
   const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 3;
@@ -38,8 +38,8 @@ export function Meter({ value, max, tone = "primary", label, className }: { valu
 }
 export function Empty({ icon: Icon, title, body, children }: { icon: React.ComponentType<{ className?: string }>; title: string; body?: string; children?: React.ReactNode }) {
   return (
-    <div className="grid justify-items-center gap-3 rounded-panel border border-dashed px-6 py-12 text-center">
-      <Icon className="size-8 text-primary" /><div><h3>{title}</h3>{body && <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{body}</p>}</div>{children}
+    <div className="grid justify-items-center gap-3 rounded-panel border border-dashed bg-surface/60 px-6 py-10 text-center">
+      <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary ring-8 ring-primary/5"><Icon className="size-7" /></span><div><h3 className="text-lg">{title}</h3>{body && <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{body}</p>}</div>{children}
     </div>
   );
 }
@@ -81,6 +81,29 @@ export function Menu({ actions, label, children }: { actions: (MenuAction | fals
     </M.Root>
   );
 }
-export function SectionHead({ title, children }: { title: string; children?: React.ReactNode }) {
-  return <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-3"><h2>{title}</h2><div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{children}</div></div>;
+/** Set by the trip frame: the section's icon, colour and one line on what the page is for. */
+export const HeadMeta = createContext<{ icon: React.ComponentType<{ className?: string }>; color: string; sub: string } | null>(null);
+export function SectionHead({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+  const m = useContext(HeadMeta), line = sub ?? m?.sub;
+  return (
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {m && <span aria-hidden className="sticker size-11 shrink-0" style={{ background: `linear-gradient(135deg, ${m.color}, color-mix(in oklab, ${m.color} 70%, #e8573f))`, ["--c" as string]: m.color }}><m.icon className="size-5" /></span>}
+        <div className="min-w-0"><h2 className="text-[26px] leading-tight sm:text-3xl">{title}</h2>{line && <p className="mt-0.5 max-w-2xl text-sm text-muted">{line}</p>}</div>
+      </div>
+      {children && <div className="flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}
+
+
+/** Title row for a panel: a coloured icon, the title, one line on what it is for, and optional actions. */
+export function PanelHead({ icon: Icon, color = "#1d4e9e", title, sub, children, className }: { icon: React.ComponentType<{ className?: string }>; color?: string; title: string; sub?: string; children?: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("mb-4 flex items-start gap-3", className)}>
+      <span aria-hidden className="sticker size-10 shrink-0" style={{ background: `linear-gradient(135deg, ${color}, color-mix(in oklab, ${color} 70%, #e8573f))`, ["--c" as string]: color }}><Icon className="size-5" /></span>
+      <div className="min-w-0 flex-1 self-center"><h2 className="text-lg leading-tight">{title}</h2>{sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}</div>
+      {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
+    </div>
+  );
 }

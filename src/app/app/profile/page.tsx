@@ -1,16 +1,17 @@
 "use client";
-import { CalendarPlus, Camera, ChevronRight, Copy, Download, KeyRound, LogOut, RefreshCw, Shield, Trash2 } from "lucide-react";
+import { Bell, CalendarPlus, Camera, ChevronRight, Copy, Download, KeyRound, LogOut, Palette, RefreshCw, Shield, Smartphone, Trash2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { EntityForm } from "@/components/entity-form";
-import { LocaleSwitch, ThemeSwitch } from "@/components/switches";
+import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/dialog";
-import { Avatar, Loading, Panel, Toggle } from "@/components/ui/misc";
+import { Avatar, Loading, Panel, PanelHead, Segmented, Toggle } from "@/components/ui/misc";
 import { act, explain } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
-import { useMe } from "@/lib/me";
+import { fmt, phase } from "@/lib/dates";
+import { useGroups, useMe, useTrips } from "@/lib/me";
 import { CURRENCIES } from "@/lib/money";
 import { enablePush } from "@/lib/push";
 import { publicUrl, sb } from "@/lib/supabase/client";
@@ -34,18 +35,82 @@ export default function ProfilePage() {
     if (!r.ok) { toast.error(explain((await r.json().catch(() => ({}))).error ?? `HTTP ${r.status}`)); return; }
     await signOut();
   }
+  const trips = useTrips().rows, groups = useGroups().rows, ahead = trips.filter((x) => phase(x) !== "past").length, done = trips.length - ahead;
   if (!p) return <Loading />;
+  const stats = [{ n: groups.length, l: t("grup", "groups") }, { n: ahead, l: t("yaklaşan tatil", "upcoming") }, { n: done, l: t("tamamlanan", "completed") }];
   return (
-    <div className="mx-auto grid max-w-2xl gap-6">
-      <div className="flex items-center gap-5"><label className="relative cursor-pointer rounded-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"><Avatar name={p.full_name || email} src={p.avatar_url} className="size-24 text-3xl" /><span className="absolute -bottom-1 -right-1 grid size-9 place-items-center rounded-full border-2 border-bg bg-primary text-primary-fg"><Camera className="size-4" /></span><input type="file" disabled={busy} accept="image/jpeg,image/png,image/webp" aria-label={t("Profil fotoğrafı yükle", "Upload a profile photo")} className="sr-only" onChange={(e) => void avatar(e.target.files?.[0])} /></label><div className="min-w-0"><h1 className="truncate">{p.full_name || t("Profilin", "Your profile")}</h1><p className="truncate text-muted">{email}</p></div></div>
-      {p.is_platform_admin && <Link href="/app/admin" className="flex items-center gap-4 rounded-panel border bg-surface p-4 hover:bg-raised"><Shield className="size-6 shrink-0 text-accent" /><span className="flex-1"><b className="block">{t("Yönetim paneli", "Admin panel")}</b><span className="text-sm text-muted">{t("Kullanıcılar, istatistikler ve servis anahtarları", "Users, statistics and service keys")}</span></span><ChevronRight className="size-5 text-muted" /></Link>}
-      <Panel><h2 className="mb-4">{t("Kişisel bilgiler", "Personal details")}</h2><EntityForm key={p.id} initial={{ ...p }} submit={t("Kaydet", "Save")} fields={[{ name: "full_name", label: t("Ad soyad", "Full name"), type: "text", required: true, max: 120 }, { name: "phone", label: t("Telefon", "Phone"), type: "tel", max: 40, half: true, placeholder: "+90" }, { name: "birth_date", label: t("Doğum tarihi", "Date of birth"), type: "date", half: true }, { name: "default_currency", label: t("Varsayılan para birimi", "Default currency"), type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })) }, { name: "preferences", label: t("Tatil tercihlerin", "Travel preferences"), type: "textarea", max: 1000, placeholder: t("Vejetaryenim, erken kalkmayı sevmem, müze severim", "Vegetarian, not an early riser, loves museums"), hint: t("Grup arkadaşların görür, asistan önerilerinde kullanılır.", "Visible to your group and used for assistant suggestions.") }, { name: "emergency_name", label: t("Acil durumda aranacak kişi", "Emergency contact"), type: "text", half: true }, { name: "emergency_phone", label: t("Telefonu", "Their phone"), type: "tel", half: true }]} onSubmit={async (v) => { await save(v as Partial<Profile>); }} /></Panel>
-      <Panel id="bildirimler"><h2 className="mb-2">{t("Bildirimler", "Notifications")}</h2><Toggle label={t("E-posta", "Email")} hint={email} checked={p.notify_email} onChange={(v) => void save({ notify_email: v }, false)} /><Push on={p.notify_push} save={(v) => save({ notify_push: v }, false)} uid={uid} /><Toggle label="WhatsApp" hint={p.phone ? t("Site yöneticisi WhatsApp'ı bağladığında çalışır.", "Works once the site admin connects WhatsApp.") : t("Önce telefon numaranı kaydet.", "Save your phone number first.")} disabled={!p.phone} checked={p.notify_whatsapp} onChange={(v) => void save({ notify_whatsapp: v }, false)} /></Panel>
-      <Panel className="flex flex-wrap items-center justify-between gap-3"><h2>{t("Dil ve görünüm", "Language and appearance")}</h2><div className="flex items-center gap-1"><LocaleSwitch onChange={(x) => void save({ locale: x }, false)} /><ThemeSwitch /></div></Panel>
-      <CalendarFeed />
-      <Install />
-      <Panel><h2 className="mb-3">{t("Hesap", "Account")}</h2><div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href="/reset-password"><KeyRound />{t("Şifreyi değiştir", "Change password")}</Link></Button><Button variant="outline" onClick={() => void signOut()}><LogOut />{t("Çıkış yap", "Sign out")}</Button><Button variant="ghost" className="text-bad" onClick={remove}><Trash2 />{t("Hesabımı sil", "Delete my account")}</Button></div><span lang={l} /></Panel>
+    <div className="mx-auto grid max-w-5xl gap-6">
+      {/* who you are, at a glance */}
+      <section className="relative overflow-hidden rounded-photo bg-[#0b1d3d] p-5 text-white shadow-[0_24px_50px_-24px_rgb(11_22_41/.6)] sm:p-8">
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <i className="aurora absolute -left-1/4 -top-1/2 h-[110%] w-[70%] rounded-full bg-[#0e8f9a]/50 blur-3xl" />
+          <i className="aurora aurora-2 absolute -right-1/4 -top-1/3 h-[100%] w-[60%] rounded-full bg-[#b81d65]/40 blur-3xl" />
+          <i className="aurora aurora-3 absolute -bottom-1/2 left-1/3 h-[90%] w-[50%] rounded-full bg-[#f0b429]/30 blur-3xl" />
+        </div>
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+          <label className="relative w-fit shrink-0 cursor-pointer rounded-full focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-white">
+            <span className="block rounded-full ring-4 ring-white/25"><Avatar name={p.full_name || email} src={p.avatar_url} className="size-24 bg-white text-3xl text-[#1d4e9e] sm:size-28" /></span>
+            <span className="absolute bottom-0 right-0 grid size-10 place-items-center rounded-full border-2 border-[#0b1d3d] bg-white text-[#0b1d3d] shadow-lg transition-transform hover:scale-105"><Camera aria-hidden className="size-4.5" /></span>
+            <input type="file" disabled={busy} accept="image/jpeg,image/png,image/webp" aria-label={t("Profil fotoğrafını değiştir", "Change profile photo")} className="sr-only" onChange={(e) => void avatar(e.target.files?.[0])} />
+          </label>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[30px] leading-tight sm:text-4xl">{p.full_name || t("Profilin", "Your profile")}</h1>
+            <p className="mt-1 truncate opacity-90">{email}</p>
+            {p.created_at && <p className="mt-0.5 text-sm opacity-75">{t(`${fmt(p.created_at, "MMMM yyyy", l)} tarihinden beri üye`, `Member since ${fmt(p.created_at, "MMMM yyyy", l)}`)}</p>}
+          </div>
+          <dl className="grid grid-cols-3 gap-2 sm:w-80">
+            {stats.map((x) => <div key={x.l} className="rounded-2xl bg-white/12 px-3 py-2.5 text-center backdrop-blur-md"><dt className="sr-only">{x.l}</dt><dd><span className="num block font-display text-2xl font-bold leading-none">{x.n}</span><span className="mt-1 block text-[12px] leading-tight opacity-90">{x.l}</span></dd></div>)}
+          </dl>
+        </div>
+      </section>
+
+      {p.is_platform_admin && <Link href="/app/admin" className="flex min-h-16 items-center gap-4 rounded-panel border bg-surface p-4 transition-colors hover:bg-raised"><span aria-hidden className="sticker size-11 shrink-0" style={{ background: "#b81d65", ["--c" as string]: "#b81d65" }}><Shield className="size-5" /></span><span className="flex-1"><b className="block">{t("Yönetim paneli", "Admin panel")}</b><span className="text-sm text-muted">{t("Kullanıcılar, istatistikler ve servis anahtarları", "Users, statistics and service keys")}</span></span><ChevronRight aria-hidden className="size-5 text-muted" /></Link>}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[1.25fr_1fr]">
+        <Panel>
+          <PanelHead icon={UserRound} color="#1d4e9e" title={t("Kişisel bilgiler", "Personal details")} sub={t("Grup arkadaşların adını, telefonunu ve tercihlerini görür.", "Your group sees your name, phone and preferences.")} />
+          <EntityForm key={p.id} initial={{ ...p }} submit={t("Değişiklikleri kaydet", "Save changes")} fields={[{ name: "full_name", label: t("Ad soyad", "Full name"), type: "text", required: true, max: 120 }, { name: "phone", label: t("Telefon", "Phone"), type: "tel", max: 40, half: true, placeholder: "+90" }, { name: "birth_date", label: t("Doğum tarihi", "Date of birth"), type: "date", half: true }, { name: "default_currency", label: t("Varsayılan para birimi", "Default currency"), type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })) }, { name: "preferences", label: t("Tatil tercihlerin", "Travel preferences"), type: "textarea", max: 1000, placeholder: t("Vejetaryenim, erken kalkmayı sevmem, müze severim", "Vegetarian, not an early riser, loves museums"), hint: t("Asistan önerilerinde de kullanılır.", "Also used for assistant suggestions.") }, { name: "emergency_name", label: t("Acil durumda aranacak kişi", "Emergency contact"), type: "text", half: true }, { name: "emergency_phone", label: t("Telefonu", "Their phone"), type: "tel", half: true }]} onSubmit={async (v) => { await save(v as Partial<Profile>); }} />
+        </Panel>
+        <div className="grid gap-6">
+          <Panel id="bildirimler">
+            <PanelHead icon={Bell} color="#b81d65" title={t("Bildirimler", "Notifications")} sub={t("Oylama, ödeme ve program değişikliklerini nereden duyacağını seç.", "Choose where you hear about votes, payments and plan changes.")} />
+            <div className="divide-y">
+              <Toggle label={t("E-posta", "Email")} hint={email} checked={p.notify_email} onChange={(v) => void save({ notify_email: v }, false)} />
+              <Push on={p.notify_push} save={(v) => save({ notify_push: v }, false)} uid={uid} />
+              <Toggle label="WhatsApp" hint={p.phone ? t("Site yöneticisi WhatsApp'ı bağladığında çalışır.", "Works once the site admin connects WhatsApp.") : t("Önce telefon numaranı kaydet.", "Save your phone number first.")} disabled={!p.phone} checked={p.notify_whatsapp} onChange={(v) => void save({ notify_whatsapp: v }, false)} />
+            </div>
+          </Panel>
+          <Look save={(x) => void save({ locale: x }, false)} />
+          <Install />
+        </div>
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[1.25fr_1fr]">
+        <CalendarFeed />
+        <Panel>
+          <PanelHead icon={KeyRound} color="#0e8f9a" title={t("Hesap", "Account")} />
+          <ul className="-mx-2 grid">
+            <li><Link href="/reset-password" className="flex min-h-12 items-center gap-3 rounded-xl px-2 transition-colors hover:bg-raised"><KeyRound aria-hidden className="size-5 text-muted" /><span className="flex-1 font-medium">{t("Şifreyi değiştir", "Change password")}</span><ChevronRight aria-hidden className="size-4 text-muted" /></Link></li>
+            <li><button type="button" onClick={() => void signOut()} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left transition-colors hover:bg-raised"><LogOut aria-hidden className="size-5 text-muted" /><span className="flex-1 font-medium">{t("Çıkış yap", "Sign out")}</span></button></li>
+            <li className="mt-2 border-t pt-2"><button type="button" onClick={remove} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left text-bad transition-colors hover:bg-bad/8"><Trash2 aria-hidden className="size-5" /><span className="flex-1"><span className="block font-medium">{t("Hesabımı sil", "Delete my account")}</span><span className="block text-[13px]">{t("Geri alınamaz, onay sorulur.", "Cannot be undone, you will be asked to confirm.")}</span></span></button></li>
+          </ul>
+        </Panel>
+      </div>
     </div>
+  );
+}
+/** Language and theme as plain two-way choices, so the current setting is always visible. */
+function Look({ save }: { save: (l: "tr" | "en") => void }) {
+  const { t, l, setLocale } = useI18n(), { theme, setTheme } = useTheme(), [ready, setReady] = useState(false);
+  useEffect(() => { const h = setTimeout(() => setReady(true), 0); return () => clearTimeout(h); }, []);
+  return (
+    <Panel>
+      <PanelHead icon={Palette} color="#d9772f" title={t("Dil ve görünüm", "Language and appearance")} />
+      <div className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">{t("Dil", "Language")}</span><Segmented label={t("Dil", "Language")} value={l} onChange={(x) => { setLocale(x); save(x); }} items={[{ value: "tr", label: "Türkçe" }, { value: "en", label: "English" }]} /></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">{t("Tema", "Theme")}</span>{ready && <Segmented label={t("Tema", "Theme")} value={(theme ?? "system") as "light" | "dark" | "system"} onChange={setTheme} items={[{ value: "light", label: t("Açık", "Light") }, { value: "dark", label: t("Koyu", "Dark") }, { value: "system", label: t("Cihaz", "Device") }]} />}</div>
+      </div>
+    </Panel>
   );
 }
 function Push({ on, save, uid }: { on: boolean; save: (v: boolean) => Promise<boolean>; uid: string }) {
@@ -70,7 +135,7 @@ function Install() {
   const { t } = useI18n(), [ev, setEv] = useState<InstallEvent | null>(null), [ios, setIos] = useState(false);
   useEffect(() => { const f = (e: Event) => { e.preventDefault(); setEv(e as InstallEvent); }; addEventListener("beforeinstallprompt", f); const h = setTimeout(() => setIos(/iPhone|iPad/.test(navigator.userAgent) && !matchMedia("(display-mode: standalone)").matches), 0); return () => { removeEventListener("beforeinstallprompt", f); clearTimeout(h); }; }, []);
   if (!ev && !ios) return null;
-  return <Panel className="flex flex-wrap items-center justify-between gap-3"><div><h2>{t("Telefonuna yükle", "Install the app")}</h2>{ios && <p className="mt-1 text-sm text-muted">{t("Safari'de Paylaş düğmesine, sonra Ana Ekrana Ekle'ye dokun.", "In Safari, tap Share, then Add to Home Screen.")}</p>}</div>{ev && <Button onClick={() => void ev.prompt().then(() => setEv(null))}><Download />{t("Yükle", "Install")}</Button>}</Panel>;
+  return <Panel><PanelHead icon={Smartphone} color="#1d4e9e" title={t("Telefonuna yükle", "Install the app")} sub={ios ? t("Safari'de Paylaş düğmesine, sonra Ana Ekrana Ekle'ye dokun.", "In Safari, tap Share, then Add to Home Screen.") : t("Uygulama gibi açılır, internet zayıfken de çalışır.", "Opens like an app and keeps working on a weak connection.")}>{ev && <Button onClick={() => void ev.prompt().then(() => setEv(null))}><Download />{t("Yükle", "Install")}</Button>}</PanelHead></Panel>;
 }
 
 /** A private calendar address: the phone's calendar follows every trip and keeps it up to date. */
@@ -88,8 +153,8 @@ function CalendarFeed() {
   const https = token ? `${location.origin}/api/calendar/${token}.ics` : "", webcal = https.replace(/^https?:/, "webcal:");
   return (
     <Panel>
-      <h2 className="mb-1 flex items-center gap-2"><CalendarPlus className="size-5 text-primary" />{t("Takvime abone ol", "Subscribe in your calendar")}</h2>
-      <p className="mb-3 text-sm text-muted">{t("Bütün tatillerin, programın, otel girişleri ve yolculuklar telefonunun takviminde görünür. Programda bir şey değişince takvim de kendiliğinden güncellenir (takvim uygulaması birkaç saatte bir yeniler).", "All your trips, plans, check-ins and journeys show up in your phone's calendar and update by themselves when the plan changes (calendar apps refresh every few hours).")}</p>
+      <PanelHead icon={CalendarPlus} color="#0e8f9a" title={t("Takvime abone ol", "Subscribe in your calendar")} />
+      <p className="mb-4 text-[15px] text-muted">{t("Bütün tatillerin, programın, otel girişleri ve yolculuklar telefonunun takviminde görünür. Programda bir şey değişince takvim de kendiliğinden güncellenir (takvim uygulaması birkaç saatte bir yeniler).", "All your trips, plans, check-ins and journeys show up in your phone's calendar and update by themselves when the plan changes (calendar apps refresh every few hours).")}</p>
       {token === undefined ? null : !token ? <Button busy={busy} onClick={() => void make()}><CalendarPlus />{t("Takvim adresimi oluştur", "Create my calendar address")}</Button> : <>
         <div className="flex flex-wrap gap-2">
           <Button asChild><a href={webcal}><CalendarPlus />{t("iPhone ve Mac takvimine ekle", "Add to iPhone and Mac Calendar")}</a></Button>

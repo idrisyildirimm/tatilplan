@@ -24,6 +24,7 @@ import { BudgetBar } from "./finance";
 import { TripLink } from "./link";
 import { PayBoard, payLabel, payTone } from "./pay-board";
 import { TripMode } from "./trip-mode";
+import { HomeDashboard } from "../home/dashboard";
 
 export function ReadyList({ items, max = 20 }: { items: ReadyItem[]; max?: number }) {
   const { l, t } = useI18n(), I = { bad: CircleAlert, warn: AlertTriangle, info: Info };
@@ -41,6 +42,7 @@ export function TripHome({ home }: { home?: boolean }) {
   const next = activities.filter((a) => a.day > today.day || (a.day === today.day && (a.end_time ?? a.start_time ?? "99") >= today.time)).slice(0, 5), due = f.payments.filter((p) => p.state !== "paid").slice(0, 4), paidN = f.payments.filter((p) => p.state === "paid").length;
   const info = Object.fromEntries(days(trip.start_date, trip.end_date).map((d) => { const x = w?.days.find((y) => y.day === d); return [d, { activities: activities.filter((a) => a.day === d).length, weather: x && x.max !== null ? <span className="flex items-center gap-0.5"><WeatherIcon code={x.code} className="size-3.5" />{Math.round(x.max)}°</span> : undefined }]; })), covered = (d: string) => hotels.some((h) => h.status === "booked" && h.check_in && h.check_out && h.check_in <= d && d < h.check_out);
   const waiting = polls.filter((p) => !p.poll_votes.some((v) => v.user_id === uid));
+  if (!home && phase === "upcoming") return <HomeDashboard page />;
   return (
     <>
       {phase === "active" ? <TripMode f={f} /> : (
