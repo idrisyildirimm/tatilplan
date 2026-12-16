@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CitySearch, type City } from "@/components/city-search";
-import { Cover, CoverPicker } from "@/components/cover";
+import { Cover, PhotoCredit, CoverPicker } from "@/components/cover";
 import { PeoplePicker } from "@/components/entity-form";
 import { flushNotifications } from "@/components/group/talk";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ export default function NewTrip() {
   return (
     <form onSubmit={save} noValidate className="mx-auto grid max-w-3xl gap-6">
       <h1>{t("Yeni tatil", "New trip")}</h1>
-      <Cover src={cover?.url} className="flex h-56 items-end justify-between gap-3 rounded-photo p-5 text-white sm:h-72"><div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-[#0b1629]/75 to-transparent" /><div className="min-w-0"><p className="truncate font-display text-3xl font-bold">{f.name || t("Tatilinin adı", "Your trip's name")}</p>{cover?.credit && <p className="truncate text-[12px] opacity-80">{cover.credit}</p>}</div>
+      <Cover src={cover?.url} className="flex h-56 items-end justify-between gap-3 rounded-photo p-5 text-white sm:h-72"><div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-[#0b1629]/75 to-transparent" /><div className="min-w-0"><p className="truncate font-display text-3xl font-bold">{f.name || t("Tatilinin adı", "Your trip's name")}</p>{cover?.credit && <PhotoCredit overlay text={cover.credit} />}</div>
         <CoverPicker query={cities[0]?.city ?? ""} folder={gid} onPick={(url, credit) => setCover({ url, credit })} trigger={<Button variant="glass"><ImagePlus />{t("Fotoğraf seç", "Choose photo")}</Button>} /></Cover>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("Tatil adı", "Trip name")} error={err.name} className="sm:col-span-2">{(a) => <Input {...a} value={f.name} onChange={set("name")} maxLength={120} placeholder={t("Kapadokya hafta sonu", "Cappadocia weekend")} />}</Field>

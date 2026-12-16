@@ -1,5 +1,5 @@
 "use client";
-import { ImageIcon, Loader2, Upload } from "lucide-react";
+import { Camera, ImageIcon, Loader2, Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { api, explain } from "@/lib/data";
@@ -65,11 +65,24 @@ export function CoverPicker({ query, folder, onPick, trigger }: { query: string;
         </form>
         <div className="mt-4 grid min-h-40 grid-cols-2 gap-2 sm:grid-cols-3">
           {photos?.map((p) => <button key={p.url} type="button" onClick={() => { onPick(p.url, p.credit); setOpen(false); }} className="group overflow-hidden rounded-xl text-left">
-            <img src={p.url} alt={p.title} loading="lazy" className="aspect-[3/2] w-full bg-raised object-cover" /><span className="block truncate pt-1 text-[12px] text-muted">{p.credit}</span></button>)}
+            <img src={p.url} alt={p.title} loading="lazy" className="aspect-[3/2] w-full bg-raised object-cover" /></button>)}
           {busy && !photos && <div className="col-span-full grid place-items-center"><Loader2 className="animate-spin text-primary" /></div>}
           {photos?.length === 0 && <p className="col-span-full flex items-center gap-2 text-sm text-muted"><ImageIcon className="size-4" />{t("Fotoğraf bulunamadı. Başka bir yer adı dene.", "No photos found. Try another place name.")}</p>}
         </div>
       </Modal>
     </>
+  );
+}
+
+/** The photographer and licence stay available (CC BY-SA asks for it) but out of sight: a small camera button shows them on tap. */
+export function PhotoCredit({ text, className, overlay }: { text: string; className?: string; overlay?: boolean }) {
+  const { t } = useI18n(), [open, setOpen] = useState(false);
+  return (
+    <div className={className}>
+      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }} aria-expanded={open} aria-label={t("Fotoğraf bilgisi", "Photo credit")}
+        className={cn("inline-flex max-w-full items-center gap-1.5 rounded-full text-[11px] transition", overlay ? "bg-black/45 px-2 py-1 text-white backdrop-blur" : "px-1.5 py-1 text-muted hover:text-ink")}>
+        <Camera className="size-3.5 shrink-0" />{open && <span className="truncate">{text}</span>}
+      </button>
+    </div>
   );
 }
