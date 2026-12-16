@@ -38,7 +38,7 @@ export default function NewTrip() {
     await invalidate("trips"); flushNotifications(); router.push(`/app/trips/${data}`);
   }
   if (groups.loading) return <Loading />;
-  if (!groups.rows.length) return <Empty icon={Users} title={t("Önce bir grup kur", "Create a group first")} body={t("Tatiller bir gruba aittir. Tek kişilik bir grup da olur.", "Trips belong to a group. A group of one is fine too.")}><Button asChild><Link href="/app/groups">{t("Grup kur", "Create a group")}</Link></Button></Empty>;
+  if (!groups.rows.length) return <Empty icon={Users} title={t("Önce bir grup kur", "Create a group first")} body={t("Tatiller bir gruba aittir. Tek kişilik bir grup da olur.", "Trips belong to a group. A group of one is fine too.")}><Button asChild><Link href="/app/groups?new=1">{t("Grup kur", "Create a group")}</Link></Button></Empty>;
   return (
     <form onSubmit={save} noValidate className="mx-auto grid max-w-3xl gap-6">
       <h1>{t("Yeni tatil", "New trip")}</h1>
