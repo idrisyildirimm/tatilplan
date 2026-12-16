@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 export interface Weather { kind: "forecast" | "history" | "measured"; year?: number; current?: { temperature_2m: number; weather_code: number }; days: { day: string; code: number; max: number | null; min: number | null; rain: number | null }[] }
 const pick = (c: number) => (c === 0 ? Sun : c <= 2 ? CloudSun : c === 3 ? Cloud : c <= 48 ? CloudFog : c <= 57 ? CloudDrizzle : c <= 67 || (c >= 80 && c <= 82) ? CloudRain : c <= 77 || c === 85 || c === 86 ? CloudSnow : CloudLightning);
-const word = (c: number, t: (a: string, b: string) => string) => (c === 0 ? t("Açık", "Clear") : c <= 2 ? t("Parçalı bulutlu", "Partly cloudy") : c === 3 ? t("Bulutlu", "Cloudy") : c <= 48 ? t("Sisli", "Fog") : c <= 57 ? t("Çiseleme", "Drizzle") : c <= 67 || (c >= 80 && c <= 82) ? t("Yağmurlu", "Rain") : c <= 77 || c === 85 || c === 86 ? t("Karlı", "Snow") : t("Fırtına", "Storm"));
+export const word = (c: number, t: (a: string, b: string) => string) => (c === 0 ? t("Açık", "Clear") : c <= 2 ? t("Parçalı bulutlu", "Partly cloudy") : c === 3 ? t("Bulutlu", "Cloudy") : c <= 48 ? t("Sisli", "Fog") : c <= 57 ? t("Çiseleme", "Drizzle") : c <= 67 || (c >= 80 && c <= 82) ? t("Yağmurlu", "Rain") : c <= 77 || c === 85 || c === 86 ? t("Karlı", "Snow") : t("Fırtına", "Storm"));
 export const WeatherIcon = ({ code, className }: { code: number; className?: string }) => createElement(pick(code), { className, "aria-hidden": true });
 export const useWeather = (at: { lat: number | null; lng: number | null } | undefined, from: string, to: string) =>
   useApi<Weather>(at && at.lat !== null && at.lng !== null ? `/api/weather?lat=${at.lat}&lng=${at.lng}&from=${from}&to=${to}` : null);

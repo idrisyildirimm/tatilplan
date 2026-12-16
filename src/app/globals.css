@@ -107,3 +107,10 @@ html:not(.dark) body::before { content: ""; position: fixed; inset: 0; z-index: 
 
 /* story progress bars */
 @keyframes grow { from { width: 0; } to { width: 100%; } }
+
+/* Aurora light drifting over the home hero. Off when the person asks for less motion. */
+@keyframes aurora { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(8%, 6%, 0) scale(1.12); } 100% { transform: translate3d(-6%, 10%, 0) scale(0.95); } }
+.aurora { animation: aurora 14s ease-in-out infinite alternate; will-change: transform; }
+.aurora-2 { animation-duration: 18s; animation-delay: -6s; }
+.aurora-3 { animation-duration: 22s; animation-delay: -11s; }
+@media (prefers-reduced-motion: reduce) { .aurora { animation: none; } }
