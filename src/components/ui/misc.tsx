@@ -21,6 +21,7 @@ export function Avatar({ name, src, className }: { name: string; src?: string | 
     : <span aria-hidden className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold", c, className)}>{initials(name)}</span>;
 }
 export function People({ people, max = 5 }: { people: { name: string; src?: string | null }[]; max?: number }) {
+  if (!people.length) return null;
   return (
     <span className="flex items-center" role="img" aria-label={people.map((p) => p.name).join(", ")}>
       {people.slice(0, max).map((p, i) => <span key={i} className="-ml-2 rounded-full bg-surface ring-2 ring-surface first:ml-0"><Avatar name={p.name} src={p.src} className="size-8 text-[11px]" /></span>)}
